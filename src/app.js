@@ -23,11 +23,11 @@ const STORAGE_TOKEN_PREFIX = 'buly_tok_';
 const SLOT_LABELS = ['A', 'B', 'C', 'D'];
 const SLOT_SHAPES = ['●', '▲', '◆', '■'];
 const EMOTES = [
-  { id: 'goal', label: '🚨 GÓL!' },
-  { id: 'post', label: '🏒 TYČKA' },
-  { id: 'ref', label: '🦓 SUDÍ!' },
-  { id: 'fire', label: '🔥 RAUŠ' },
-  { id: 'rip', label: '💀 BÍDA' }
+  { id: 'goal', icon: '🚨', label: '🚨 GÓL!' },
+  { id: 'post', icon: '🏒', label: '🏒 TYČKA' },
+  { id: 'ref', icon: '🦓', label: '🦓 SUDÍ!' },
+  { id: 'fire', icon: '🔥', label: '🔥 RAUŠ' },
+  { id: 'rip', icon: '💀', label: '💀 BÍDA' }
 ];
 
 // =========================================================================
@@ -212,8 +212,9 @@ function updateConnBadge(state, label) {
 }
 
 function updateSoundButton() {
-  soundBtn.textContent = audio.muted ? 'Zvuk: VYP' : 'Zvuk: ZAP';
+  soundBtn.innerHTML = `<span aria-hidden="true">${audio.muted ? '🔇' : '🔊'}</span>`;
   soundBtn.setAttribute('aria-pressed', String(!audio.muted));
+  soundBtn.setAttribute('aria-label', audio.muted ? 'Zvuk vypnutý — zapnout' : 'Zvuk zapnutý — vypnout');
 }
 
 function getMePlayer() {
@@ -373,7 +374,7 @@ function leaveSession(goHome = true) {
   appState.draftEstimate = null;
   appState.draftWager = null;
   appState.tvQrSvg = '';
-  document.body.classList.remove('tv-mode');
+  document.body.classList.remove('tv-mode', 'in-match');
   clearInterval(appState.timerInterval);
   appState.timerInterval = null;
 
@@ -780,10 +781,11 @@ function sendPowerup(kind) {
 }
 
 // =========================================================================
-// Render: HOME
+// Render: HOME (Mobile-First, Zero Clutter, Fits 390x740 Without Scrolling)
 // =========================================================================
 function renderHome() {
-  document.title = 'BULY! — Hokejový kvíz, tipovačka & rozhodčí';
+  document.title = 'BULY! — Hokejový kvíz & tipovačka';
+  document.body.classList.remove('in-match');
   connBadge.hidden = true;
   const p = appState.profile;
 
@@ -795,96 +797,61 @@ function renderHome() {
   `).join('');
 
   rootEl.innerHTML = `
-    <section class="home-hero">
-      <div>
-        <p class="hero-eyebrow">Párty hra na led pro partu kamarádů</p>
-        <h1 id="view-heading" tabindex="-1" class="hero-title">BULY!</h1>
-        <p class="hero-lead">Žádný nudný kvíz. Poctivé tři třetiny, tipovačka na přesno na ledové ose, zapeklití rozhodčí, hádání hvězd NHL po nápovědách a finálový vabank nájezd. Každý hraje ze svého mobilu — nebo na TV v režimu Kostka.</p>
-        <ul class="hero-facts">
-          <li><strong>${QUESTION_BANK.length}</strong> ověřených otázek</li>
-          <li><strong>4</strong> herní disciplíny + Vabank</li>
-          <li><strong>0 Kč</strong> navždy, bez registrace</li>
-        </ul>
+    <section class="home-shell">
+      <div class="home-tagline">
+        <h1 id="view-heading" tabindex="-1">Hokejová párty</h1>
+        <span class="home-stat tabular">${QUESTION_BANK.length} otázek • 0 Kč</span>
       </div>
 
-      <div class="panel identity-panel">
-        <div class="jersey-preview-row">
-          <div class="jersey-svg-wrap" id="jersey-live-preview">
-            ${jerseySvg(p.jerseyNumber, p.jerseyColor)}
-          </div>
-          <div class="identity-fields">
-            <div class="field">
-              <label for="profile-name">Tvoje přezdívka</label>
-              <span id="name-hint" class="hint">Uvidí ji ostatní v kabině.</span>
-              <input id="profile-name" class="input" type="text" maxlength="20" required
-                placeholder="např. Kuba" value="${escapeHtml(p.name)}"
-                autocomplete="nickname" aria-describedby="name-hint" data-error="name-err">
-              <span id="name-err" class="error-msg">Zadej prosím přezdívku (max 20 znaků).</span>
+      <div class="home-grid-desktop">
+        <div class="panel identity-compact">
+          <div class="jersey-row">
+            <div class="jersey-preview" id="jersey-live-preview">
+              ${jerseySvg(p.jerseyNumber, p.jerseyColor)}
             </div>
-            <div class="field">
-              <label for="profile-number">Číslo</label>
-              <span id="num-hint" class="hint">1–99</span>
-              <input id="profile-number" class="input tabular" type="number" min="1" max="99" step="1"
-                value="${p.jerseyNumber}" aria-describedby="num-hint" style="text-align:center;">
+            <div class="identity-inputs">
+              <div class="field">
+                <label for="profile-name">Přezdívka</label>
+                <input id="profile-name" class="input" type="text" maxlength="20" required
+                  placeholder="např. Kuba" value="${escapeHtml(p.name)}"
+                  autocomplete="nickname" data-error="name-err">
+                <span id="name-err" class="error-msg">Zadej přezdívku.</span>
+              </div>
+              <div class="field">
+                <label for="profile-number"># Dres</label>
+                <input id="profile-number" class="input tabular" type="number" min="1" max="99" step="1"
+                  value="${p.jerseyNumber}" style="text-align:center;">
+              </div>
             </div>
           </div>
+          <div class="swatch-row" role="group" aria-label="Barva dresu">${swatches}</div>
         </div>
-        <div>
-          <span class="hint" style="display:block; margin-block-end:0.4rem;">Barva dresu</span>
-          <div class="swatch-row" role="group" aria-label="Výběr barvy dresu">${swatches}</div>
-        </div>
-      </div>
-    </section>
 
-    <section class="home-actions" aria-label="Způsoby hry">
-      <article class="action-card">
-        <span class="action-card-kicker">Multiplayer na mobilech</span>
-        <h2>Vytvořit zápas</h2>
-        <p>Založ kabinu, ukaž borcům QR kód nebo pošli odkaz. Jako rozhodčí zvolíš režim, rychlost a vhodíš buly.</p>
-        <button type="button" id="btn-create-room" class="btn btn-primary btn-lg btn-block">Vytvořit kabinu</button>
-      </article>
+        <div class="stack-sm">
+          <form id="join-form" class="panel panel-tight" novalidate>
+            <div class="field" style="margin-block-end:0.4rem;">
+              <label for="join-code-input">Připojit se kódem kabiny</label>
+            </div>
+            <div class="join-row">
+              <div class="field">
+                <input id="join-code-input" class="input input-code" type="text" maxlength="4" minlength="4"
+                  required pattern="[A-Za-z0-9]{4}" placeholder="ABCD"
+                  value="${escapeHtml(appState.joinCodePrefill)}" data-error="join-err">
+                <span id="join-err" class="error-msg">Zadej 4 znaky.</span>
+              </div>
+              <button type="submit" class="btn btn-secondary">Vstoupit</button>
+            </div>
+          </form>
 
-      <article class="action-card">
-        <span class="action-card-kicker">Máš od kámoše kód?</span>
-        <h2>Připojit se</h2>
-        <p>Zadej 4místný kód zápasu, který vidíš na TV nebo v pozvánce na WhatsAppu či Messengeru.</p>
-        <form id="join-form" class="join-form" novalidate>
-          <div class="field">
-            <label for="join-code-input" class="visually-hidden">Kód zápasu</label>
-            <input id="join-code-input" class="input input-code" type="text" maxlength="4" minlength="4"
-              required pattern="[A-Za-z0-9]{4}" placeholder="ABCD"
-              value="${escapeHtml(appState.joinCodePrefill)}" data-error="join-err">
-            <span id="join-err" class="error-msg">Zadej 4 znaky (např. H4K9).</span>
+          <div class="cta-stack">
+            <button type="button" id="btn-create-room" class="btn btn-primary btn-lg btn-block">Vytvořit kabinu (s partou)</button>
+            <button type="button" id="btn-solo" class="btn btn-gold btn-lg btn-block">Sólo vs. Legendy</button>
           </div>
-          <button type="submit" class="btn btn-secondary btn-lg">Vstoupit</button>
-        </form>
-        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-block">Otevřít jako TV Kostku (projektor)</button>
-      </article>
+        </div>
+      </div>
 
-      <article class="action-card">
-        <span class="action-card-kicker">Hned na zkoušku</span>
-        <h2>Sólo vs. Legendy</h2>
-        <p>Chceš si to hned otestovat sám v mobilu? Naskoč rovnou proti Jardovi #68, Hašanovi #39 a Pastovi #88.</p>
-        <button type="button" id="btn-solo" class="btn btn-gold btn-lg btn-block">Rychlý zápas (sólo)</button>
-      </article>
-    </section>
-
-    <section class="disciplines-grid" aria-label="Herní disciplíny">
-      <div class="discipline-item">
-        <h3>Rychlé buly</h3>
-        <p>Otázky z NHL, MS 2024, Nagana i české extraligy. Rozhoduje znalost, rychlost i série tref.</p>
-      </div>
-      <div class="discipline-item">
-        <h3>Tipovačka na přesno</h3>
-        <p>Rekordy, rychlosti střel a letopočty. Po odpískání se všechny dresy vykreslí na ledové ose!</p>
-      </div>
-      <div class="discipline-item">
-        <h3>Rozhodčí &amp; Pravidla</h3>
-        <p>Vysoká hůl, hybridní icing, spin-o-rama, 3 na 3 v prodloužení. Konečně rozseknete spory u piva.</p>
-      </div>
-      <div class="discipline-item">
-        <h3>Kdo je to? + Vabank</h3>
-        <p>Tři postupné nápovědy (1 200 → 850 → 500 b.) a finálová sázka, která dokáže obrátit celý zápas.</p>
+      <div class="home-secondary-row">
+        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-sm">📺 Režim Kostka (TV)</button>
       </div>
     </section>
   `;
@@ -939,22 +906,28 @@ function renderHome() {
 // =========================================================================
 // Render: MATCH (Lobby / Intro / Wager / Question / Reveal / Podium)
 // =========================================================================
+function shortPeriodLabel(q) {
+  if (!q) return '';
+  if (q.isVabank || q.period === 4) return 'VABANK';
+  return `${q.period || 1}. TŘETINA`;
+}
+
 function renderMatchView() {
   const rs = appState.roomState;
   if (!rs) {
+    document.body.classList.add('in-match');
     rootEl.innerHTML = `
-      <div class="panel" style="text-align:center; padding:2.5rem 1.25rem;">
-        <h1 id="view-heading" tabindex="-1" style="font-size:2.4rem; text-transform:uppercase;">Připojuji do kabiny ${escapeHtml(appState.roomCode)}…</h1>
-        <p class="text-muted mt-md">Hledám hlavní led a synchronizuji skóre. Chvilku vydrž — pokud kabina neexistuje, zkontroluj 4místný kód.</p>
-        <div class="mt-md">
-          <button type="button" class="btn btn-ghost" id="btn-cancel-wait">Zpět na úvod</button>
-        </div>
+      <div class="panel" style="text-align:center; padding:2rem 1rem;">
+        <h1 id="view-heading" tabindex="-1" style="font-size:1.9rem; text-transform:uppercase;">Připojuji ${escapeHtml(appState.roomCode)}…</h1>
+        <p class="text-muted" style="margin-block:0.6rem 1rem; font-size:0.9rem;">Synchronizuji kabinu.</p>
+        <button type="button" class="btn btn-ghost" id="btn-cancel-wait">Zpět na úvod</button>
       </div>
     `;
     document.getElementById('btn-cancel-wait')?.addEventListener('click', () => leaveSession(true));
     return;
   }
 
+  document.body.classList.toggle('in-match', rs.phase !== 'lobby');
   document.title = `BULY! ${rs.code} — ${rs.modeLabel}`;
   updateConnBadge(appState.connState, appState.connLabel);
 
@@ -969,9 +942,8 @@ function renderMatchView() {
   } else if (rs.phase === 'wager') {
     renderWager(rs);
   } else if (rs.phase === 'question') {
-    // Avoid interrupting user dragging slider on estimate when other players lock in
     if (!isNewPhase && rs.question?.type === 'estimate' && document.getElementById('est-range')) {
-      updateLockStripOnly(rs);
+      updateLockCounterOnly(rs);
       return;
     }
     renderQuestion(rs);
@@ -986,111 +958,110 @@ function renderLobby(rs) {
   const host = isHost();
   const isTv = appState.role === 'tv';
 
-  const rosterHtml = rs.players.map((pl) => `
-    <li class="roster-card">
-      <div class="jersey-mini">${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
-      <div class="roster-meta">
-        <div class="roster-name">${escapeHtml(pl.name)}</div>
-        <div class="roster-sub">#${pl.jerseyNumber}${pl.isHost ? ' • Rozhodčí' : ''}${pl.connected ? '' : ' • Odpojen'}</div>
-      </div>
-    </li>
-  `).join('');
+  const rosterHtml = rs.players.map((pl) => {
+    const c = jerseyColors(pl.jerseyColor);
+    return `
+      <li class="roster-chip">
+        <span class="jersey-dot" style="background:${c.primary}; color:${c.accent};" aria-hidden="true">${pl.jerseyNumber}</span>
+        <span>${escapeHtml(pl.name)}${pl.isHost ? ' ★' : ''}</span>
+      </li>
+    `;
+  }).join('');
 
   const modeButtons = GAME_MODES.map((m) => `
     <button type="button" class="mode-btn" data-mode="${m.id}" aria-pressed="${rs.mode === m.id}" ${host ? '' : 'disabled'}>
       <span class="mode-btn-title">${escapeHtml(m.name)}</span>
-      <span class="mode-btn-sub">${escapeHtml(m.subtitle)}</span>
+      <span class="mode-btn-sub">${m.rounds} kol</span>
     </button>
   `).join('');
 
   const customPackOpts = appState.customPacks.map((pack) => `
     <option value="${escapeHtml(pack.id)}" ${rs.mode === 'custom' && rs.customPackTitle === pack.title ? 'selected' : ''}>
-      ${escapeHtml(pack.title)} (${pack.questions.length} ot.)
+      ${escapeHtml(pack.title)} (${pack.questions.length})
     </option>
   `).join('');
 
   rootEl.innerHTML = `
-    <section class="room-banner">
-      <div>
-        <div class="room-code-label">${isTv ? 'Režim Kostka (TV) — kód pro připojení' : 'Kód zápasu (kabina)'}</div>
-        <h1 id="view-heading" tabindex="-1" class="room-code-value tabular">${escapeHtml(rs.code)}</h1>
-      </div>
-      ${isTv ? `<div class="tv-qr-card" id="tv-qr-slot" role="img" aria-label="QR kód pro připojení">${appState.tvQrSvg || '<span>QR…</span>'}</div>` : `
-        <div class="room-share-actions">
-          <button type="button" class="btn btn-gold" id="btn-show-qr">QR kód &amp; odkaz</button>
-          <button type="button" class="btn btn-secondary" id="btn-copy-invite">Kopírovat pozvánku</button>
-          <button type="button" class="btn btn-ghost" id="btn-leave-room">Odejít</button>
+    <div class="lobby-wrap">
+      <section class="room-banner">
+        <div>
+          <div class="room-code-label">${isTv ? 'TV Kostka • Kód' : 'Kód kabiny'}</div>
+          <h1 id="view-heading" tabindex="-1" class="room-code-value tabular">${escapeHtml(rs.code)}</h1>
         </div>
-      `}
-    </section>
-
-    <div class="lobby-grid">
-      <section class="panel">
-        <div class="row-between">
-          <h2 style="font-size:1.65rem; text-transform:uppercase;">Soupiska na ledě (${rs.players.length})</h2>
-          ${!isTv ? `<span class="hint">Čekáme na start rozhodčího</span>` : ''}
-        </div>
-        ${rs.players.length ? `<ul class="roster-grid">${rosterHtml}</ul>` : `<p class="text-muted mt-md">Zatím prázdná kabina. Borci se objeví, jakmile zadají kód ${escapeHtml(rs.code)}.</p>`}
+        ${isTv ? `<div class="tv-qr-card" id="tv-qr-slot" role="img" aria-label="QR kód">${appState.tvQrSvg || '<span>QR…</span>'}</div>` : `
+          <div class="room-share-actions">
+            <button type="button" class="btn btn-gold btn-sm" id="btn-show-qr">QR</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-invite">Sdílet</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-leave-room" aria-label="Odejít">✕</button>
+          </div>
+        `}
       </section>
 
-      <section class="panel">
-        <h2 style="font-size:1.65rem; text-transform:uppercase;">Nastavení zápasu</h2>
+      <section class="panel panel-tight">
+        <div class="row-between">
+          <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Soupiska (${rs.players.length})</strong>
+          ${!isTv && !host ? `<span class="hint">Čekáme na start…</span>` : ''}
+        </div>
+        ${rs.players.length ? `<ul class="roster-chips">${rosterHtml}</ul>` : `<p class="hint" style="margin-block-start:0.4rem;">Přidejte se kódem ${escapeHtml(rs.code)}</p>`}
+      </section>
+
+      <section class="panel panel-tight">
+        <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Režim hry</strong>
         <div class="mode-grid">${modeButtons}</div>
 
         ${appState.customPacks.length && host ? `
-          <div class="field" style="margin-block-end:0.8rem;">
-            <label for="lobby-custom-pack">Nebo vyber vlastní balíček otázek</label>
+          <div class="field" style="margin-block-end:0.55rem;">
+            <label for="lobby-custom-pack">Vlastní balíček</label>
             <select id="lobby-custom-pack" class="select">
-              <option value="">— Klasický herní režim —</option>
+              <option value="">— Klasický režim —</option>
               ${customPackOpts}
             </select>
           </div>
         ` : ''}
 
-        <div class="setting-row">
-          <span style="font-weight:700; font-size:0.9rem;">Tempo kola</span>
+        <div class="lobby-controls-row">
           <div class="segmented" role="group" aria-label="Tempo kola">
             <button type="button" class="seg-btn" data-speed="fast" aria-pressed="${rs.speed === 'fast'}" ${host ? '' : 'disabled'}>Blesk</button>
             <button type="button" class="seg-btn" data-speed="normal" aria-pressed="${rs.speed === 'normal'}" ${host ? '' : 'disabled'}>Normál</button>
-            <button type="button" class="seg-btn" data-speed="relaxed" aria-pressed="${rs.speed === 'relaxed'}" ${host ? '' : 'disabled'}>U piva</button>
+            <button type="button" class="seg-btn" data-speed="relaxed" aria-pressed="${rs.speed === 'relaxed'}" ${host ? '' : 'disabled'}>Pivo</button>
           </div>
-        </div>
 
-        <div class="setting-row">
-          <div>
-            <span style="font-weight:700; font-size:0.9rem; display:block;">Doplnit AI legendy</span>
-            <span class="hint">Jarda #68, Hašan #39 a Pasta #88</span>
+          <div class="toggle-pills">
+            <button type="button" class="btn btn-sm ${rs.withBots ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-bots" aria-pressed="${rs.withBots}" ${host ? '' : 'disabled'}>
+              AI ${rs.withBots ? 'ZAP' : 'VYP'}
+            </button>
+            <button type="button" class="btn btn-sm ${rs.autoAdvance ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-auto" aria-pressed="${rs.autoAdvance}" ${host ? '' : 'disabled'}>
+              Auto ${rs.autoAdvance ? 'ZAP' : 'VYP'}
+            </button>
           </div>
-          <button type="button" class="btn ${rs.withBots ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-bots" aria-pressed="${rs.withBots}" ${host ? '' : 'disabled'}>
-            ${rs.withBots ? 'ZAPNUTO' : 'VYPNUTO'}
-          </button>
-        </div>
-
-        <div class="setting-row">
-          <div>
-            <span style="font-weight:700; font-size:0.9rem; display:block;">Automatický posun po odhalení</span>
-            <span class="hint">Po 7,5 s hodí další buly samo (super na TV)</span>
-          </div>
-          <button type="button" class="btn ${rs.autoAdvance ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-auto" aria-pressed="${rs.autoAdvance}" ${host ? '' : 'disabled'}>
-            ${rs.autoAdvance ? 'ZAPNUTO' : 'VYPNUTO'}
-          </button>
-        </div>
-
-        <div class="mt-md">
-          ${host ? `
-            <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-start-match">Vhodit buly &amp; začít zápas!</button>
-          ` : `
-            <p class="text-muted" style="text-align:center;">Čekáme, až hlavní rozhodčí vhodí úvodní buly…</p>
-          `}
         </div>
       </section>
+
+      <div class="sticky-dock">
+        ${host ? `
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-start-match">Vhodit buly &amp; začít!</button>
+        ` : `
+          <p class="hint" style="text-align:center; padding-block:0.4rem;">Rozhodčí za chvíli vhodí úvodní buly…</p>
+        `}
+      </div>
     </div>
   `;
 
   if (isTv && !appState.tvQrSvg) generateTvQr(rs.code);
 
   document.getElementById('btn-show-qr')?.addEventListener('click', () => openQrDialog(rs.code));
-  document.getElementById('btn-copy-invite')?.addEventListener('click', () => copyInviteLink(rs.code));
+  document.getElementById('btn-copy-invite')?.addEventListener('click', async () => {
+    const url = buildShareUrl(rs.code, 'room');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `BULY! ${rs.code}`, text: `Pojď na hokej! Kód: ${rs.code}`, url });
+        return;
+      } catch {
+        // fallback copy
+      }
+    }
+    copyInviteLink(rs.code);
+  });
   document.getElementById('btn-leave-room')?.addEventListener('click', () => leaveSession(true));
 
   if (host && appState.engine) {
@@ -1134,11 +1105,11 @@ function renderHudHtml(rs) {
   return `
     <div class="hud-bar">
       <div class="hud-group">
-        <span class="hud-period">${escapeHtml(q?.periodTitle || rs.modeLabel)}</span>
-        <span class="hud-round tabular">Kolo ${(rs.roundIndex ?? 0) + 1} / ${rs.totalRounds}</span>
+        <span class="hud-period">${escapeHtml(shortPeriodLabel(q))}</span>
+        <span class="hud-round tabular">${(rs.roundIndex ?? 0) + 1}/${rs.totalRounds}</span>
       </div>
       <div class="hud-group">
-        ${me ? `<span class="hud-score tabular">${me.score} b.${me.streak >= 2 ? ` <span class="text-gold" title="Série tref">🔥${me.streak}</span>` : ''}</span>` : ''}
+        ${me ? `<span class="hud-score tabular">${me.score} b.${me.streak >= 2 ? ` 🔥${me.streak}` : ''}</span>` : ''}
         ${rs.phaseEndsAt ? `<span id="hud-timer-sec" class="timer-seconds tabular">-- s</span>` : ''}
       </div>
     </div>
@@ -1153,9 +1124,8 @@ function renderHudHtml(rs) {
 function renderPeriodIntro(rs) {
   rootEl.innerHTML = `
     <section class="period-intro">
-      <p class="period-intro-kicker">Kabina ${escapeHtml(rs.code)} • ${escapeHtml(rs.modeLabel)}</p>
-      <h1 id="view-heading" tabindex="-1">${escapeHtml(rs.question?.periodTitle || 'Začíná třetina!')}</h1>
-      <p class="text-muted mt-md">Připravte hokejky — rozhodčí právě vhazuje buly.</p>
+      <p class="period-intro-kicker">Kabina ${escapeHtml(rs.code)}</p>
+      <h1 id="view-heading" tabindex="-1">${escapeHtml(rs.question?.periodTitle || 'Další třetina!')}</h1>
     </section>
   `;
 }
@@ -1172,34 +1142,29 @@ function renderWager(rs) {
   rootEl.innerHTML = `
     ${renderHudHtml(rs)}
     <section class="panel wager-panel">
-      <p class="hero-eyebrow">Finálový nájezd</p>
-      <h1 id="view-heading" tabindex="-1" style="font-size:clamp(2.2rem, 6vw, 3.4rem); text-transform:uppercase;">Vabank sázka!</h1>
-      <p class="text-muted">Kategorie poslední otázky: <strong class="text-gold">${escapeHtml(CATEGORY_LABELS[rs.question?.category] || 'Hokej')}</strong> (${escapeHtml(TYPE_LABELS[rs.question?.type] || 'Buly')}). Kolik bodů riskuješ?</p>
+      <p class="q-kicker" style="justify-content:center;">Finálový nájezd • ${escapeHtml(CATEGORY_LABELS[rs.question?.category] || 'Hokej')}</p>
+      <h1 id="view-heading" tabindex="-1" style="font-size:clamp(2rem, 8vw, 3rem); text-transform:uppercase;">Vabank sázka!</h1>
 
       ${isTv ? `
-        <p style="font-size:1.25rem; font-weight:700;">Hráči sázejí na svých mobilech…</p>
-        ${renderLockStripHtml(rs, rs.wageredIds)}
+        <p class="text-muted">Hráči sázejí na mobilech…</p>
+        <div class="tv-lock-pills">${renderTvLockPillsHtml(rs, rs.wageredIds)}</div>
       ` : locked ? `
-        <div class="verdict-banner" data-ok="true">
-          <div class="verdict-title">Sázka uzamčena!</div>
-          <p class="text-muted">Čekáme na ostatní borce…</p>
-        </div>
-        ${renderLockStripHtml(rs, rs.wageredIds)}
+        <div class="locked-wait">✓ Sázka uzamčena! Čekáme na ostatní…</div>
       ` : `
         <div class="estimate-readout">
           <span class="estimate-value tabular" id="wager-readout">${appState.draftWager}</span>
-          <span class="estimate-unit">bodů (max ${maxBet})</span>
+          <span class="estimate-unit">/ ${maxBet} b.</span>
         </div>
-        <input id="wager-range" class="estimate-range" type="range" min="0" max="${maxBet}" step="50" value="${appState.draftWager}" aria-label="Výše sázky Vabank">
+        <input id="wager-range" class="estimate-range" type="range" min="0" max="${maxBet}" step="50" value="${appState.draftWager}" aria-label="Výše sázky">
         <div class="wager-presets">
-          <button type="button" class="btn btn-ghost" data-pct="0">0 b. (jistota)</button>
-          <button type="button" class="btn btn-ghost" data-pct="0.25">25 %</button>
-          <button type="button" class="btn btn-ghost" data-pct="0.5">50 %</button>
-          <button type="button" class="btn btn-gold" data-pct="1">VABANK! (${maxBet})</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-pct="0">0</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-pct="0.25">25 %</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-pct="0.5">50 %</button>
+          <button type="button" class="btn btn-gold btn-sm" data-pct="1">ALL-IN</button>
         </div>
         <button type="button" id="btn-submit-wager" class="btn btn-primary btn-lg btn-block">Potvrdit sázku</button>
-        ${renderLockStripHtml(rs, rs.wageredIds)}
       `}
+      <div class="lock-counter tabular" id="lock-counter">✓ ${rs.wageredIds.length}/${rs.players.length}</div>
     </section>
   `;
 
@@ -1224,24 +1189,19 @@ function renderWager(rs) {
   }
 }
 
-function renderLockStripHtml(rs, lockedIds) {
-  const chips = rs.players.map((p) => {
+function renderTvLockPillsHtml(rs, lockedIds) {
+  return rs.players.map((p) => {
     const ok = lockedIds.includes(p.id);
     return `<span class="lock-chip" data-locked="${ok}">${ok ? '✓ ' : ''}${escapeHtml(p.name)}</span>`;
   }).join('');
-  return `
-    <div class="lock-strip" id="lock-strip">
-      <span class="hint tabular">Potvrzeno: <strong>${lockedIds.length} / ${rs.players.length}</strong></span>
-      <div class="lock-pills">${chips}</div>
-    </div>
-  `;
 }
 
-function updateLockStripOnly(rs) {
-  const existing = document.getElementById('lock-strip');
-  if (!existing) return;
+function updateLockCounterOnly(rs) {
   const ids = rs.phase === 'wager' ? rs.wageredIds : rs.answeredIds;
-  existing.outerHTML = renderLockStripHtml(rs, ids);
+  const counter = document.getElementById('lock-counter');
+  if (counter) counter.textContent = `✓ ${ids.length}/${rs.players.length}`;
+  const pills = document.getElementById('tv-lock-pills');
+  if (pills) pills.innerHTML = renderTvLockPillsHtml(rs, ids);
 }
 
 function renderQuestion(rs) {
@@ -1257,44 +1217,22 @@ function renderQuestion(rs) {
   const typeLabel = TYPE_LABELS[q.type] || 'Otázka';
 
   let cluesHtml = '';
+  let clueMeta = '';
   if (q.type === 'whois' && Array.isArray(q.clues)) {
     const pts = [1200, 850, 500];
-    cluesHtml = `<ol class="clues-stack">${[0, 1, 2].map((i) => {
-      if (i < q.clues.length) {
-        return `<li class="clue-card"><div class="clue-label">${i + 1}. nápověda • za ${pts[i]} b.</div><div>${escapeHtml(q.clues[i])}</div></li>`;
-      }
-      return `<li class="clue-card clue-locked"><div class="clue-label">${i + 1}. nápověda (${pts[i]} b.)</div><div>Odemkne se za chvíli…</div></li>`;
-    }).join('')}</ol>`;
-  }
-
-  let powerupHtml = '';
-  if (me && !isTv && !hasAnswered && !q.isVabank) {
-    const can50 = (q.type === 'quiz' || q.type === 'whois') && me.powerups.fiftyfifty;
-    powerupHtml = `
-      <div class="powerup-bar" aria-label="Power-upy">
-        <button type="button" class="powerup-btn" id="btn-pp" data-active="${ppActive}" ${me.powerups.powerplay && !ppActive ? '' : 'disabled'}>
-          ⚡ ${ppActive ? 'Přesilovka 2× AKTIVNÍ' : 'Přesilovka 2×'}
-        </button>
-        ${q.type === 'quiz' || q.type === 'whois' ? `
-          <button type="button" class="powerup-btn" id="btn-5050" ${can50 ? '' : 'disabled'}>
-            🥅 50/50
-          </button>
-        ` : ''}
-      </div>
-    `;
+    const currentPts = pts[Math.max(0, q.clues.length - 1)] || 500;
+    clueMeta = `Nápověda ${q.clues.length}/3 • ${currentPts} b.`;
+    cluesHtml = `<ol class="clues-stack">${q.clues.map((c, i) => `
+      <li class="clue-card"><span class="clue-num">${i + 1}.</span>${escapeHtml(c)}</li>
+    `).join('')}</ol>`;
   }
 
   let inputHtml = '';
   if (q.type === 'estimate') {
     if (isTv) {
-      inputHtml = `<p class="text-muted" style="text-align:center; font-size:1.2rem;">Hráči tipují přesné číslo (${q.min} – ${q.max} ${escapeHtml(q.unit)})…</p>`;
+      inputHtml = `<p class="text-muted" style="text-align:center; font-size:1.15rem;">Tipuje se číslo (${q.min}–${q.max} ${escapeHtml(q.unit)})</p>`;
     } else if (hasAnswered) {
-      inputHtml = `
-        <div class="verdict-banner" data-ok="true" style="text-align:center;">
-          <div class="verdict-title">Tip vystřelen!</div>
-          <p class="text-muted">Čekáme na odpískání a vykreslení dresů na ledové ose…</p>
-        </div>
-      `;
+      inputHtml = `<div class="locked-wait">✓ Tip vystřelen! Čekáme na odpískání…</div>`;
     } else {
       const step = q.step || 1;
       const val = appState.draftEstimate ?? Math.round((q.min + q.max) / 2);
@@ -1306,15 +1244,15 @@ function renderQuestion(rs) {
           </div>
           <input id="est-range" class="estimate-range" type="range" min="${q.min}" max="${q.max}" step="${step}" value="${val}" aria-label="Odhad v jednotkách ${escapeHtml(q.unit)}">
           <div class="estimate-bounds tabular">
-            <span>${q.min} ${escapeHtml(q.unit)}</span>
-            <span>${q.max} ${escapeHtml(q.unit)}</span>
+            <span>${q.min}</span>
+            <span>${q.max}</span>
           </div>
           <div class="estimate-fine-row">
-            <button type="button" class="btn btn-ghost" data-step="${-step * 10}">−${step * 10}</button>
-            <button type="button" class="btn btn-ghost" data-step="${-step}">−${step}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-step="${-step * 10}">−${step * 10}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-step="${-step}">−${step}</button>
             <input id="est-num" class="input estimate-num-input tabular" type="number" min="${q.min}" max="${q.max}" step="${step}" value="${val}" aria-label="Přesné číslo">
-            <button type="button" class="btn btn-ghost" data-step="${step}">+${step}</button>
-            <button type="button" class="btn btn-ghost" data-step="${step * 10}">+${step * 10}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-step="${step}">+${step}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-step="${step * 10}">+${step * 10}</button>
           </div>
           <button type="button" id="btn-submit-est" class="btn btn-primary btn-lg btn-block">Odeslat tip</button>
         </div>
@@ -1322,7 +1260,11 @@ function renderQuestion(rs) {
     }
   } else {
     const opts = q.options || [];
-    const colsClass = q.type === 'referee' ? (opts.length === 2 ? 'cols-2' : 'cols-3') : 'cols-2';
+    const colsClass = q.type === 'whois'
+      ? 'cols-2-always'
+      : q.type === 'referee'
+        ? (opts.length === 2 ? 'cols-2' : 'cols-3')
+        : 'cols-2';
     inputHtml = `<div class="options-grid ${colsClass}">${opts.map((opt, idx) => {
       const isElim = elim.includes(idx);
       const disabled = isTv || hasAnswered || isElim;
@@ -1337,26 +1279,37 @@ function renderQuestion(rs) {
       </button>`;
     }).join('')}</div>`;
     if (hasAnswered && !isTv) {
-      inputHtml += `<p class="text-gold mt-md" style="text-align:center; font-weight:700;">Odpověď zamčena! Čekáme na ostatní…</p>`;
+      inputHtml += `<div class="locked-wait">✓ Odpověď zamčena! Čekáme na ostatní…</div>`;
     }
   }
 
+  const canPowerups = me && !isTv && !hasAnswered && !q.isVabank;
+  const can50 = canPowerups && (q.type === 'quiz' || q.type === 'whois') && me.powerups.fiftyfifty;
+
   rootEl.innerHTML = `
     ${renderHudHtml(rs)}
-    <section class="panel">
-      <div class="q-meta">
-        <div class="row-wrap">
-          <span class="q-tag">${escapeHtml(typeLabel)}</span>
-          <span class="q-tag">${escapeHtml(catLabel)}</span>
-          ${q.isVabank ? `<span class="q-tag q-tag-vabank">VABANK NÁJEZD</span>` : ''}
-        </div>
+    <section class="panel q-panel">
+      <div class="q-kicker">
+        <span>${escapeHtml(catLabel)} • ${escapeHtml(q.isVabank ? 'VABANK' : typeLabel)}</span>
+        ${clueMeta ? `<span>${escapeHtml(clueMeta)}</span>` : ''}
       </div>
       <h1 id="view-heading" tabindex="-1" class="q-prompt">${escapeHtml(q.prompt)}</h1>
       ${cluesHtml}
-      ${powerupHtml}
       ${inputHtml}
-      ${renderLockStripHtml(rs, rs.answeredIds)}
-      ${!isTv ? `<div class="emote-bar">${EMOTES.map((e) => `<button type="button" class="emote-btn" data-emote="${e.id}">${e.label}</button>`).join('')}</div>` : ''}
+      <div class="q-util-row">
+        <div class="powerup-group">
+          ${canPowerups ? `
+            <button type="button" class="powerup-btn" id="btn-pp" data-active="${ppActive}" ${me.powerups.powerplay && !ppActive ? '' : 'disabled'}>
+              ⚡ ${ppActive ? '2× AKTIVNÍ' : '2×'}
+            </button>
+          ` : ''}
+          ${canPowerups && (q.type === 'quiz' || q.type === 'whois') ? `
+            <button type="button" class="powerup-btn" id="btn-5050" ${can50 ? '' : 'disabled'}>50/50</button>
+          ` : ''}
+        </div>
+        <span class="lock-counter tabular" id="lock-counter">✓ ${rs.answeredIds.length}/${rs.players.length}</span>
+      </div>
+      <div class="tv-lock-pills" id="tv-lock-pills">${renderTvLockPillsHtml(rs, rs.answeredIds)}</div>
     </section>
   `;
 
@@ -1365,9 +1318,8 @@ function renderQuestion(rs) {
 
   rootEl.querySelectorAll('[data-opt]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.opt);
       btn.dataset.selected = 'true';
-      sendAnswer(idx);
+      sendAnswer(Number(btn.dataset.opt));
     });
   });
 
@@ -1391,24 +1343,20 @@ function renderQuestion(rs) {
       sendAnswer(appState.draftEstimate ?? q.min);
     });
   }
-
-  rootEl.querySelectorAll('[data-emote]').forEach((btn) => {
-    btn.addEventListener('click', () => sendEmote(btn.dataset.emote));
-  });
 }
 
 function renderRinkScale(reveal) {
   const min = reveal.min;
   const max = reveal.max;
   const span = Math.max(1, max - min);
-  const pct = (v) => Math.max(4, Math.min(96, ((v - min) / span) * 100));
+  const pct = (v) => Math.max(5, Math.min(95, ((v - min) / span) * 100));
 
   const targetLeft = pct(reveal.answer);
   const pinsHtml = reveal.results
     .filter((r) => r.value !== null && Number.isFinite(r.value))
     .map((r, i) => {
       const c = jerseyColors(r.jerseyColor);
-      const lift = (i % 2) * -32;
+      const lift = (i % 2) * -22;
       return `
         <div class="rink-pin" style="inset-inline-start:${pct(r.value).toFixed(2)}%; transform:translate(-50%, ${lift}px);" title="${escapeHtml(r.name)}: ${r.value}">
           <span class="rink-pin-num" style="background:${c.primary}; color:${c.accent};">#${r.jerseyNumber}</span>
@@ -1421,11 +1369,11 @@ function renderRinkScale(reveal) {
     <div class="rink-scale-wrap" aria-label="Srovnání tipů na ledové ose">
       <div class="rink-axis">
         <div class="rink-goal-line" style="inset-inline-start:${targetLeft.toFixed(2)}%;"></div>
-        <div class="rink-goal-label tabular" style="inset-inline-start:${targetLeft.toFixed(2)}%;">CÍL: ${reveal.answer} ${escapeHtml(reveal.unit)}</div>
+        <div class="rink-goal-label tabular" style="inset-inline-start:${targetLeft.toFixed(2)}%;">CÍL ${reveal.answer}</div>
         ${pinsHtml}
       </div>
       <div class="rink-bounds-labels tabular">
-        <span>${min} ${escapeHtml(reveal.unit)}</span>
+        <span>${min}</span>
         <span>${max} ${escapeHtml(reveal.unit)}</span>
       </div>
     </div>
@@ -1439,21 +1387,29 @@ function renderReveal(rs) {
   const host = isHost();
   const isTv = appState.role === 'tv';
   const myRes = me ? rev.results.find((r) => r.playerId === me.id) : null;
-
   const isLast = rs.roundIndex + 1 >= rs.totalRounds;
   const verdictOk = myRes ? myRes.correct : null;
 
-  const scoreboardRows = rs.players.map((pl, idx) => {
+  // On mobile, show top 4 + own row if ranked below 4
+  const maxShow = isTv ? 8 : 4;
+  let visiblePlayers = rs.players.slice(0, maxShow).map((pl, idx) => ({ pl, idx }));
+  if (me && !visiblePlayers.some((x) => x.pl.id === me.id)) {
+    const myIdx = rs.players.findIndex((p) => p.id === me.id);
+    if (myIdx >= 0) visiblePlayers.push({ pl: rs.players[myIdx], idx: myIdx });
+  }
+
+  const scoreboardRows = visiblePlayers.map(({ pl, idx }) => {
     const r = rev.results.find((x) => x.playerId === pl.id);
+    const c = jerseyColors(pl.jerseyColor);
     const delta = r?.delta ?? 0;
     const deltaStr = delta > 0 ? `+${delta}` : String(delta);
     return `
       <li class="score-row" data-me="${Boolean(me && pl.id === me.id)}">
         <span class="score-rank tabular ${idx === 0 ? 'score-rank-1' : ''}">${idx + 1}</span>
-        <div>${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
+        <span class="jersey-dot" style="background:${c.primary}; color:${c.accent};" aria-hidden="true">${pl.jerseyNumber}</span>
         <div class="score-name-wrap">
           <div class="score-name">${escapeHtml(pl.name)}</div>
-          <div class="score-tag">${escapeHtml(r?.tag || '')}${rev.type === 'estimate' && r?.value !== null ? ` • tip ${r.value}` : ''}</div>
+          <div class="score-tag">${escapeHtml(r?.tag || '')}${rev.type === 'estimate' && r?.value !== null ? ` • ${r.value}` : ''}</div>
         </div>
         <span class="score-delta tabular" data-pos="${delta > 0}" data-neg="${delta < 0}">${deltaStr}</span>
         <span class="score-total tabular">${pl.score}</span>
@@ -1463,32 +1419,29 @@ function renderReveal(rs) {
 
   rootEl.innerHTML = `
     ${renderHudHtml(rs)}
-    <section class="panel">
+    <section class="panel reveal-panel">
       <div class="verdict-banner" ${verdictOk === null ? '' : `data-ok="${verdictOk}"`}>
         <h1 id="view-heading" tabindex="-1" class="verdict-title">
-          ${verdictOk === null ? 'Verdikt videorozhodčího' : verdictOk ? `✓ ${escapeHtml(myRes.tag)}` : `✕ ${escapeHtml(myRes.tag)}`}
+          ${verdictOk === null ? 'Verdikt' : verdictOk ? `✓ ${escapeHtml(myRes.tag)}${myRes.delta > 0 ? ` (+${myRes.delta})` : ''}` : `✕ ${escapeHtml(myRes.tag)}`}
         </h1>
-        <p class="verdict-answer">Správná odpověď: ${escapeHtml(rev.correctText)}</p>
+        <p class="verdict-answer">${escapeHtml(rev.correctText)}</p>
       </div>
 
       ${rev.type === 'estimate' ? renderRinkScale(rev) : ''}
 
-      <div class="fact-box">
-        <strong>Rozbor ze studia:</strong> ${escapeHtml(rev.fact)}
-      </div>
+      <div class="fact-box">${escapeHtml(rev.fact)}</div>
 
-      <h2 style="font-size:1.35rem; text-transform:uppercase; margin-block-end:0.6rem;">Průběžná tabulka</h2>
       <ol class="scoreboard-list">${scoreboardRows}</ol>
-
-      <div class="mt-md row-between">
-        ${!isTv ? `<div class="emote-bar" style="margin:0;">${EMOTES.map((e) => `<button type="button" class="emote-btn" data-emote="${e.id}">${e.label}</button>`).join('')}</div>` : '<span></span>'}
-        ${host ? `
-          <button type="button" id="btn-next-round" class="btn btn-primary btn-lg">
-            ${isLast ? 'Vyhlásit vítěze!' : 'Další buly →'}
-          </button>
-        ` : `<span class="hint">${rs.autoAdvance ? 'Další buly padne za okamžik…' : 'Čekáme na rozhodčího…'}</span>`}
-      </div>
     </section>
+
+    <div class="reveal-dock">
+      ${!isTv ? `<div class="emote-icons">${EMOTES.map((e) => `<button type="button" class="emote-btn" data-emote="${e.id}" aria-label="${escapeHtml(e.label)}">${e.icon}</button>`).join('')}</div>` : '<span></span>'}
+      ${host ? `
+        <button type="button" id="btn-next-round" class="btn btn-primary">
+          ${isLast ? 'Výsledky →' : 'Další buly →'}
+        </button>
+      ` : `<span class="hint">${rs.autoAdvance ? 'Další za chvíli…' : 'Čekáme…'}</span>`}
+    </div>
   `;
 
   document.getElementById('btn-next-round')?.addEventListener('click', () => {
@@ -1511,9 +1464,9 @@ function renderPodium(rs) {
     return `
       <div class="podium-step" data-place="${place}">
         <span class="podium-place tabular">${place}.</span>
-        <div style="inline-size:64px; block-size:64px;">${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
-        <strong style="font-size:1.05rem;">${escapeHtml(pl.name)}</strong>
-        <span class="tabular text-gold" style="font-family:var(--font-display); font-size:1.4rem; font-weight:800;">${pl.score} b.</span>
+        <div style="inline-size:46px; block-size:46px;">${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
+        <strong style="font-size:0.86rem; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(pl.name)}</strong>
+        <span class="tabular text-gold" style="font-family:var(--font-display); font-size:1.18rem; font-weight:800;">${pl.score}</span>
       </div>
     `;
   }).join('');
@@ -1526,37 +1479,37 @@ function renderPodium(rs) {
     </div>
   `).join('');
 
-  const allRows = rs.players.map((pl, idx) => `
-    <li class="score-row">
-      <span class="score-rank tabular ${idx === 0 ? 'score-rank-1' : ''}">${idx + 1}</span>
-      <div>${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
-      <div class="score-name-wrap">
-        <div class="score-name">${escapeHtml(pl.name)}</div>
-        <div class="score-tag">${pl.correctCount} tref • max série ${pl.bestStreak}×</div>
-      </div>
-      <span></span>
-      <span class="score-total tabular">${pl.score}</span>
-    </li>
-  `).join('');
+  const allRows = rs.players.map((pl, idx) => {
+    const c = jerseyColors(pl.jerseyColor);
+    return `
+      <li class="score-row">
+        <span class="score-rank tabular ${idx === 0 ? 'score-rank-1' : ''}">${idx + 1}</span>
+        <span class="jersey-dot" style="background:${c.primary}; color:${c.accent};" aria-hidden="true">${pl.jerseyNumber}</span>
+        <div class="score-name-wrap">
+          <div class="score-name">${escapeHtml(pl.name)}</div>
+          <div class="score-tag">${pl.correctCount} tref • série ${pl.bestStreak}×</div>
+        </div>
+        <span></span>
+        <span class="score-total tabular">${pl.score}</span>
+      </li>
+    `;
+  }).join('');
 
   rootEl.innerHTML = `
-    <section class="panel">
+    <section class="panel stack-sm">
       <div style="text-align:center;">
-        <p class="hero-eyebrow">Konečná siréna • ${escapeHtml(rs.modeLabel)}</p>
-        <h1 id="view-heading" tabindex="-1" style="font-size:clamp(2.4rem, 7vw, 3.8rem); text-transform:uppercase;">Šampioni zápasu!</h1>
-        <p class="hint">Výsledek byl uložen do místní Síně slávy.</p>
+        <p class="q-kicker" style="justify-content:center;">Konečná siréna • ${escapeHtml(rs.modeLabel)}</p>
+        <h1 id="view-heading" tabindex="-1" style="font-size:clamp(1.9rem, 7vw, 2.8rem); text-transform:uppercase;">Konec zápasu!</h1>
       </div>
 
       <div class="podium-wrap">${podiumHtml}</div>
-
       ${awardsHtml ? `<div class="awards-grid">${awardsHtml}</div>` : ''}
-
       <ol class="scoreboard-list">${allRows}</ol>
 
-      <div class="row-wrap mt-md" style="justify-content:center;">
-        ${host ? `<button type="button" id="btn-rematch" class="btn btn-primary btn-lg">Hrát odvetu (stejná kabina)</button>` : ''}
-        <button type="button" id="btn-podium-hof" class="btn btn-gold btn-lg">Otevřít Síň slávy</button>
-        <button type="button" id="btn-podium-home" class="btn btn-ghost btn-lg">Zpět na úvod</button>
+      <div class="row-wrap" style="justify-content:center; margin-block-start:0.4rem;">
+        ${host ? `<button type="button" id="btn-rematch" class="btn btn-primary">Odveta</button>` : ''}
+        <button type="button" id="btn-podium-hof" class="btn btn-gold">Síň slávy</button>
+        <button type="button" id="btn-podium-home" class="btn btn-ghost">Úvod</button>
       </div>
     </section>
   `;
