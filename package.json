@@ -1,0 +1,18 @@
+{
+  "name": "buly-hokej",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BULY! — Hokejový multiplayerový kvíz, tipovačka a rozhodčí pro partu",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
