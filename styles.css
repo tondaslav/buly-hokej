@@ -1561,6 +1561,29 @@ dialog::backdrop {
   white-space: nowrap;
 }
 
+/* Optional light pub mode callout */
+.drink-callout {
+  background: #362508;
+  border: 1px solid var(--gold);
+  color: #ffe39b;
+  border-radius: 9px;
+  padding: 0.4rem 0.68rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.seen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
 /* Utilities */
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
