@@ -5,7 +5,9 @@
 👉 **Hrát hned:** https://tondaslav.github.io/buly-hokej/
 
 ## Co ve hře najdeš
-- **92 ověřených hokejových otázek** (NHL, MS 2024 v Praze, Nagano 1998, česká extraliga, legendy i pravidla).
+- **1 309 ověřených hokejových otázek** (NHL, MS, ZOH, Nagano 1998, česká extraliga, legendy, rekordy i pravidla).
+- **Paměť odehraných otázek** — hra si pamatuje až 900 posledních otázek, takže se v partě neopakují (reset v okně *Pravidla*).
+- **Volitelný režim 🍺 Pivo** (ve výchozím stavu vypnutý) — v kabině ho zapneš jedním klikem a hra přidá lehké párty hlášky při odhalení, Pivní buly a na pódiu.
 - **4 disciplíny + Finálový Vabank nájezd:**
   - **Rychlé buly** — 4 možnosti, rychlostní bonus a série tref (Hat-trick bonus).
   - **Tipovačka na přesno** — číselný odhad s vykreslením dresů všech hráčů na ledové ose.

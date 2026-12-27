@@ -18,6 +18,8 @@ import { audio } from './audio.js';
 const STORAGE_PROFILE = 'buly_profile_v1';
 const STORAGE_PACKS = 'buly_custom_packs_v1';
 const STORAGE_HOF = 'buly_hof_v1';
+const STORAGE_SEEN = 'buly_seen_q_v1';
+const SEEN_CAP = 900;
 const STORAGE_TOKEN_PREFIX = 'buly_tok_';
 
 const SLOT_LABELS = ['A', 'B', 'C', 'D'];
@@ -131,6 +133,22 @@ function saveCustomPacks() {
 function loadHof() {
   const list = loadJson(STORAGE_HOF, []);
   return Array.isArray(list) ? list : [];
+}
+
+function loadSeenIds() {
+  const list = loadJson(STORAGE_SEEN, []);
+  return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : [];
+}
+
+function markQuestionSeen(id) {
+  if (!id || typeof id !== 'string') return;
+  const list = loadSeenIds().filter((x) => x !== id);
+  list.push(id);
+  saveJson(STORAGE_SEEN, list.slice(-SEEN_CAP));
+}
+
+function resetSeenIds() {
+  saveJson(STORAGE_SEEN, []);
 }
 
 function getRoomToken(code) {
@@ -483,6 +501,7 @@ function handlePhaseEffects(state) {
     announce(`Otázka ${(state.roundIndex || 0) + 1}: ${state.question?.prompt || ''}`);
   } else if (state.phase === 'reveal' && appState.lastSoundPhaseKey !== `rev:${state.roundIndex}`) {
     appState.lastSoundPhaseKey = `rev:${state.roundIndex}`;
+    markQuestionSeen(state.reveal?.questionId);
     const me = getMePlayer();
     const myRes = me ? state.reveal?.results?.find((r) => r.playerId === me.id) : null;
     if (myRes?.correct) {
@@ -639,7 +658,7 @@ function createRoom({ solo = false } = {}) {
   startTimerLoop();
 
   if (solo) {
-    engine.startMatch(tok);
+    engine.startMatch(tok, { excludeIds: loadSeenIds() });
   } else {
     appState.transport.publishState(engine.getPublicState());
     renderWithTransition(renderMatchView, 'view-heading');
@@ -800,7 +819,7 @@ function renderHome() {
     <section class="home-shell">
       <div class="home-tagline">
         <h1 id="view-heading" tabindex="-1">Hokejová párty</h1>
-        <span class="home-stat tabular">${QUESTION_BANK.length} otázek • 0 Kč</span>
+        <span class="home-stat tabular">${QUESTION_BANK.length.toLocaleString('cs-CZ')} otázek • 0 Kč</span>
       </div>
 
       <div class="home-grid-desktop">
@@ -1023,7 +1042,7 @@ function renderLobby(rs) {
           <div class="segmented" role="group" aria-label="Tempo kola">
             <button type="button" class="seg-btn" data-speed="fast" aria-pressed="${rs.speed === 'fast'}" ${host ? '' : 'disabled'}>Blesk</button>
             <button type="button" class="seg-btn" data-speed="normal" aria-pressed="${rs.speed === 'normal'}" ${host ? '' : 'disabled'}>Normál</button>
-            <button type="button" class="seg-btn" data-speed="relaxed" aria-pressed="${rs.speed === 'relaxed'}" ${host ? '' : 'disabled'}>Pivo</button>
+            <button type="button" class="seg-btn" data-speed="relaxed" aria-pressed="${rs.speed === 'relaxed'}" ${host ? '' : 'disabled'}>Klídek</button>
           </div>
 
           <div class="toggle-pills">
@@ -1032,6 +1051,9 @@ function renderLobby(rs) {
             </button>
             <button type="button" class="btn btn-sm ${rs.autoAdvance ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-auto" aria-pressed="${rs.autoAdvance}" ${host ? '' : 'disabled'}>
               Auto ${rs.autoAdvance ? 'ZAP' : 'VYP'}
+            </button>
+            <button type="button" class="btn btn-sm ${rs.drinkMode ? 'btn-gold' : 'btn-ghost'}" id="btn-toggle-drink" aria-pressed="${Boolean(rs.drinkMode)}" aria-label="Volitelný pivní režim" ${host ? '' : 'disabled'}>
+              🍺 ${rs.drinkMode ? 'ZAP' : 'VYP'}
             </button>
           </div>
         </div>
@@ -1092,9 +1114,12 @@ function renderLobby(rs) {
     document.getElementById('btn-toggle-auto')?.addEventListener('click', () => {
       appState.engine.configureLobby(appState.playerToken, { autoAdvance: !rs.autoAdvance });
     });
+    document.getElementById('btn-toggle-drink')?.addEventListener('click', () => {
+      appState.engine.configureLobby(appState.playerToken, { drinkMode: !rs.drinkMode });
+    });
     document.getElementById('btn-start-match')?.addEventListener('click', () => {
       audio.unlock();
-      appState.engine.startMatch(appState.playerToken);
+      appState.engine.startMatch(appState.playerToken, { excludeIds: loadSeenIds() });
     });
   }
 }
@@ -1290,7 +1315,7 @@ function renderQuestion(rs) {
     ${renderHudHtml(rs)}
     <section class="panel q-panel">
       <div class="q-kicker">
-        <span>${escapeHtml(catLabel)} • ${escapeHtml(q.isVabank ? 'VABANK' : typeLabel)}</span>
+        <span>${escapeHtml(catLabel)} • ${escapeHtml(q.isVabank ? 'VABANK' : typeLabel)}${rs.drinkMode && q.isDrinkBonus ? ' • 🍺 PIVNÍ BULY' : ''}</span>
         ${clueMeta ? `<span>${escapeHtml(clueMeta)}</span>` : ''}
       </div>
       <h1 id="view-heading" tabindex="-1" class="q-prompt">${escapeHtml(q.prompt)}</h1>
@@ -1427,6 +1452,8 @@ function renderReveal(rs) {
         <p class="verdict-answer">${escapeHtml(rev.correctText)}</p>
       </div>
 
+      ${rs.drinkMode && rev.drinkCallout ? `<div class="drink-callout">${escapeHtml(rev.drinkCallout)}</div>` : ''}
+
       ${rev.type === 'estimate' ? renderRinkScale(rev) : ''}
 
       <div class="fact-box">${escapeHtml(rev.fact)}</div>
@@ -1501,6 +1528,8 @@ function renderPodium(rs) {
         <p class="q-kicker" style="justify-content:center;">Konečná siréna • ${escapeHtml(rs.modeLabel)}</p>
         <h1 id="view-heading" tabindex="-1" style="font-size:clamp(1.9rem, 7vw, 2.8rem); text-transform:uppercase;">Konec zápasu!</h1>
       </div>
+
+      ${rs.drinkMode && rs.podiumDrinkCallout ? `<div class="drink-callout" style="text-align:center;">${escapeHtml(rs.podiumDrinkCallout)}</div>` : ''}
 
       <div class="podium-wrap">${podiumHtml}</div>
       ${awardsHtml ? `<div class="awards-grid">${awardsHtml}</div>` : ''}
@@ -1831,6 +1860,18 @@ function renderPacksStudio() {
 // =========================================================================
 // Boot & Global Wiring
 // =========================================================================
+function updateSeenCounter() {
+  const el = document.getElementById('seen-counter');
+  if (el) {
+    el.textContent = `Odehráno: ${loadSeenIds().length.toLocaleString('cs-CZ')} / ${QUESTION_BANK.length.toLocaleString('cs-CZ')} otázek`;
+  }
+}
+
+function openRulesDialog() {
+  updateSeenCounter();
+  document.getElementById('rules-dialog').showModal();
+}
+
 function init() {
   setupDialogs();
   setupValidationSync();
@@ -1840,8 +1881,11 @@ function init() {
     if (appState.screen === 'match') leaveSession(true);
     else renderHome();
   });
-  document.getElementById('btn-open-rules').addEventListener('click', () => {
-    document.getElementById('rules-dialog').showModal();
+  document.getElementById('btn-open-rules').addEventListener('click', openRulesDialog);
+  document.getElementById('btn-reset-seen')?.addEventListener('click', () => {
+    resetSeenIds();
+    updateSeenCounter();
+    showToast('Paměť odehraných otázek resetována.');
   });
   document.getElementById('btn-open-hof').addEventListener('click', openHofDialog);
   document.getElementById('btn-open-packs').addEventListener('click', openPacksDialog);

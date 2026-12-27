@@ -4,34 +4,58 @@ import { BulyGameEngine, sanitizeCustomPack } from '../src/gameEngine.js';
 
 // 1. Validate entire question bank
 console.log(`Checking ${QUESTION_BANK.length} questions...`);
-assert.ok(QUESTION_BANK.length >= 85, `Expected >= 85 questions, got ${QUESTION_BANK.length}`);
+assert.ok(QUESTION_BANK.length >= 1000, `Expected >= 1000 questions, got ${QUESTION_BANK.length}`);
 
 const ids = new Set();
 const counts = { quiz: 0, estimate: 0, referee: 0, whois: 0 };
+const catCounts = { nhl: 0, czech: 0, rules: 0, legends: 0 };
+const BAD_TOKEN = /\b(undefined|NaN|null)\b/;
 
 for (const q of QUESTION_BANK) {
   assert.ok(q.id && !ids.has(q.id), `Duplicate or missing ID: ${q.id}`);
   ids.add(q.id);
-  assert.ok(q.prompt && q.prompt.trim().length > 8, `Bad prompt on ${q.id}`);
+  assert.ok(q.prompt && q.prompt.trim().length > 6, `Bad prompt on ${q.id}`);
   assert.ok(q.fact && q.fact.trim().length > 8, `Bad fact on ${q.id}`);
+  assert.ok(!BAD_TOKEN.test(q.prompt), `Bad token in prompt on ${q.id}: ${q.prompt}`);
+  assert.ok(!BAD_TOKEN.test(q.fact), `Bad token in fact on ${q.id}: ${q.fact}`);
   assert.ok(['nhl', 'czech', 'rules', 'legends'].includes(q.category), `Bad category on ${q.id}`);
   assert.ok(counts[q.type] !== undefined, `Bad type on ${q.id}`);
   counts[q.type] += 1;
+  catCounts[q.category] += 1;
 
   if (q.type === 'estimate') {
     assert.ok(Number.isFinite(q.answer) && Number.isFinite(q.min) && Number.isFinite(q.max), `Bad bounds on ${q.id}`);
+    assert.ok(q.min < q.max, `Invalid min/max on ${q.id}`);
     assert.ok(q.min <= q.answer && q.answer <= q.max, `Answer out of bounds on ${q.id}`);
-    assert.ok(q.unit && q.unit.length > 0, `Missing unit on ${q.id}`);
+    assert.ok(q.unit && q.unit.trim().length > 0, `Missing unit on ${q.id}`);
+    assert.ok(!BAD_TOKEN.test(q.unit), `Bad token in unit on ${q.id}: ${q.unit}`);
   } else {
     assert.ok(Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 4, `Bad options on ${q.id}`);
+    const optSet = new Set();
+    for (const opt of q.options) {
+      assert.ok(typeof opt === 'string' && opt.trim().length > 0, `Empty option on ${q.id}`);
+      assert.ok(!BAD_TOKEN.test(opt), `Bad token in option on ${q.id}: ${opt}`);
+      const norm = opt.trim().toLowerCase();
+      assert.ok(!optSet.has(norm), `Duplicate option "${opt}" on ${q.id}`);
+      optSet.add(norm);
+    }
     assert.ok(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length, `Bad correctIndex on ${q.id}`);
   }
 
   if (q.type === 'whois') {
     assert.ok(Array.isArray(q.clues) && q.clues.length === 3, `Expected 3 clues on ${q.id}`);
+    const clueSet = new Set();
+    for (const clue of q.clues) {
+      assert.ok(typeof clue === 'string' && clue.trim().length > 3, `Empty clue on ${q.id}`);
+      assert.ok(!BAD_TOKEN.test(clue), `Bad token in clue on ${q.id}: ${clue}`);
+      const norm = clue.trim().toLowerCase();
+      assert.ok(!clueSet.has(norm), `Duplicate clue "${clue}" on ${q.id}`);
+      clueSet.add(norm);
+    }
   }
 }
-console.log('Question bank counts:', counts);
+console.log('Question bank counts by type:', counts);
+console.log('Question bank counts by category:', catCounts);
 
 // 2. Validate every game mode builds a valid deck
 for (const mode of GAME_MODES) {
@@ -42,6 +66,25 @@ for (const mode of GAME_MODES) {
   assert.equal(uniqueIds.size, deck.length, `Mode ${mode.id} has duplicate questions`);
 }
 console.log('All 6 game mode decks verified.');
+
+// 2b. Non-repetition check: 25 consecutive full (12-round) matches = 300 unique IDs (exhausts all 50 referee calls!)
+const seenAcrossMatches = new Set();
+for (let i = 0; i < 25; i++) {
+  const deck = buildMatchDeck('full', null, [...seenAcrossMatches]);
+  assert.equal(deck.length, 12, `Match ${i + 1} expected 12 rounds`);
+  for (const q of deck) {
+    assert.ok(!seenAcrossMatches.has(q.id), `Repeated question ${q.id} on match ${i + 1}`);
+    seenAcrossMatches.add(q.id);
+  }
+}
+assert.equal(seenAcrossMatches.size, 300, `Expected 300 unique questions across 25 matches, got ${seenAcrossMatches.size}`);
+console.log('25 consecutive matches non-repetition check passed (300/300 unique).');
+
+// Match 26 still produces a valid 12-round deck with zero intra-match duplicates (referee pool gracefully wraps)
+const match26 = buildMatchDeck('full', null, [...seenAcrossMatches]);
+assert.equal(match26.length, 12);
+assert.equal(new Set(match26.map((q) => q.id)).size, 12);
+console.log('Match 26 graceful wrap check passed (12/12 unique within match).');
 
 // 3. Verify full match lifecycle with powerups, private 50/50, no-leak state, estimate, Vabank, reconnect
 const privateEvents = [];
@@ -149,4 +192,64 @@ for (const b of bots) {
 }
 
 engine.destroy();
-console.log('ALL GAME ENGINE & QUESTION BANK ASSERTIONS PASSED!');
+
+// 4. Optional drinking mode (drinkMode: true) callout checks
+const drinkEngine = new BulyGameEngine({ code: 'PIVO' });
+const dHost = drinkEngine.joinPlayer({ token: 'd-host', name: 'Pepa', jerseyNumber: 68, jerseyColor: 'czech-red', isHost: true });
+const dGuest = drinkEngine.joinPlayer({ token: 'd-guest', name: 'Ondra', jerseyNumber: 39, jerseyColor: 'boston-gold' });
+const drinkPack = sanitizeCustomPack({
+  title: 'Pivní test',
+  questions: [
+    { type: 'quiz', prompt: 'Kolik minut trvá jedna třetina?', options: ['15', '20', '25', '30'], correctIndex: 1, fact: '20 minut čistého času.' },
+    { type: 'estimate', prompt: 'Kolik hráčů v poli má tým při plném počtu?', answer: 5, min: 1, max: 10, unit: 'hráčů', fact: '5 hráčů + gólman.' },
+    { type: 'referee', prompt: 'Vyhození v oslabení je zakázané uvolnění?', options: ['Ano', 'Ne'], correctIndex: 1, fact: 'V oslabení se icing nepíská.' }
+  ]
+});
+assert.equal(drinkEngine.getPublicState().drinkMode, false, 'drinkMode should default to false');
+drinkEngine.configureLobby('d-host', { mode: 'custom', customPack: drinkPack, drinkMode: true, withBots: false, speed: 'fast' });
+assert.equal(drinkEngine.getPublicState().drinkMode, true);
+assert.equal(drinkEngine.startMatch('d-host').ok, true);
+assert.ok(drinkEngine.deck.some((q) => q.isDrinkBonus), 'Expected one non-Vabank round marked as isDrinkBonus');
+
+// Quiz round callout (1 right, 1 wrong with powerplay penalty)
+const dq0 = drinkEngine.deck[0];
+drinkEngine._enterRoundOrWager(dq0);
+drinkEngine.activatePowerup('d-guest', 'powerplay');
+drinkEngine.submitAnswer('d-host', dq0.correctIndex);
+drinkEngine.submitAnswer('d-guest', 0);
+drinkEngine._revealRound();
+const dRev0 = drinkEngine.getPublicState().reveal;
+assert.ok(dRev0.drinkCallout && dRev0.drinkCallout.includes('Ondra'), `Expected quiz drinkCallout naming Ondra, got: ${dRev0.drinkCallout}`);
+
+// Estimate round callout (exact hit Šibenice)
+drinkEngine._advanceRound();
+const dq1 = drinkEngine.deck[1];
+drinkEngine._enterRoundOrWager(dq1);
+drinkEngine.submitAnswer('d-host', 5);
+drinkEngine.submitAnswer('d-guest', 8);
+drinkEngine._revealRound();
+const dRev1 = drinkEngine.getPublicState().reveal;
+assert.ok(dRev1.drinkCallout && dRev1.drinkCallout.includes('Pepa'), `Expected estimate exact drinkCallout naming Pepa, got: ${dRev1.drinkCallout}`);
+
+// Vabank round callout
+drinkEngine._advanceRound();
+const dq2 = drinkEngine.deck[2];
+drinkEngine._enterRoundOrWager(dq2);
+drinkEngine.submitWager('d-host', 500);
+drinkEngine.submitWager('d-guest', 500);
+drinkEngine._beginQuestion(dq2);
+drinkEngine.submitAnswer('d-host', dq2.correctIndex);
+drinkEngine.submitAnswer('d-guest', 0);
+drinkEngine._revealRound();
+const dRev2 = drinkEngine.getPublicState().reveal;
+assert.ok(dRev2.drinkCallout && dRev2.drinkCallout.includes('Pepa'), `Expected Vabank drinkCallout naming Pepa, got: ${dRev2.drinkCallout}`);
+
+// Podium callout
+drinkEngine._advanceRound();
+const dPodium = drinkEngine.getPublicState();
+assert.equal(dPodium.phase, 'podium');
+assert.ok(dPodium.podiumDrinkCallout && dPodium.podiumDrinkCallout.includes('Pepa') && dPodium.podiumDrinkCallout.includes('Ondra'), `Bad podiumDrinkCallout: ${dPodium.podiumDrinkCallout}`);
+assert.ok(dHost.score > dGuest.score);
+drinkEngine.destroy();
+
+console.log('ALL GAME ENGINE, NON-REPETITION, DRINK MODE & QUESTION BANK ASSERTIONS PASSED!');

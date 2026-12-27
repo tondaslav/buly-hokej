@@ -86,6 +86,7 @@ export class BulyGameEngine {
     this.speed = 'normal';
     this.withBots = false;
     this.autoAdvance = false;
+    this.drinkMode = false;
     this.customPack = null;
 
     this.players = new Map();
@@ -105,6 +106,7 @@ export class BulyGameEngine {
     this.fiftyFiftyUsedThisRound = new Map();
     this.lastReveal = null;
     this.awards = [];
+    this.podiumDrinkCallout = null;
 
     this._timers = [];
   }
@@ -216,7 +218,7 @@ export class BulyGameEngine {
     this._emit();
   }
 
-  configureLobby(actorToken, { mode, speed, withBots, customPack, autoAdvance } = {}) {
+  configureLobby(actorToken, { mode, speed, withBots, customPack, autoAdvance, drinkMode } = {}) {
     if (this.phase !== 'lobby') return;
     const actorId = this.tokenToId.get(actorToken);
     if (actorId !== this.hostId) return;
@@ -232,6 +234,9 @@ export class BulyGameEngine {
     }
     if (typeof autoAdvance === 'boolean') {
       this.autoAdvance = autoAdvance;
+    }
+    if (typeof drinkMode === 'boolean') {
+      this.drinkMode = drinkMode;
     }
     if (customPack !== undefined) {
       this.customPack = customPack ? sanitizeCustomPack(customPack) : null;
@@ -275,7 +280,7 @@ export class BulyGameEngine {
     }
   }
 
-  startMatch(actorToken) {
+  startMatch(actorToken, { excludeIds = [] } = {}) {
     const actorId = this.tokenToId.get(actorToken);
     if (actorId !== this.hostId) return { error: 'Zápas může spustit jen hlavní rozhodčí (host).' };
     if (this._humanPlayers().length === 0) return { error: 'V kabině musí být alespoň 1 hráč.' };
@@ -294,13 +299,20 @@ export class BulyGameEngine {
       p.powerups = { powerplay: true, fiftyfifty: true };
     }
 
-    this.deck = buildMatchDeck(this.mode, this.customPack);
+    this.deck = buildMatchDeck(this.mode, this.customPack, excludeIds);
     if (!this.deck.length) {
-      this.deck = buildMatchDeck('full');
+      this.deck = buildMatchDeck('full', null, excludeIds);
+    }
+    if (this.drinkMode && this.deck.length > 0) {
+      const bonusCandidates = this.deck.filter((item) => !item.isVabank);
+      if (bonusCandidates.length > 0) {
+        bonusCandidates[Math.floor(Math.random() * bonusCandidates.length)].isDrinkBonus = true;
+      }
     }
     this.roundIndex = -1;
     this.lastPeriodShown = 0;
     this.lastReveal = null;
+    this.podiumDrinkCallout = null;
     this.awards = [];
 
     this._advanceRound();
@@ -315,6 +327,7 @@ export class BulyGameEngine {
     this.roundIndex = -1;
     this.lastPeriodShown = 0;
     this.lastReveal = null;
+    this.podiumDrinkCallout = null;
     this.awards = [];
     for (const [id, p] of this.players.entries()) {
       if (p.isBot) {
@@ -729,6 +742,64 @@ export class BulyGameEngine {
 
     results.sort((a, b) => b.delta - a.delta);
 
+    let drinkCallout = null;
+    if (this.drinkMode) {
+      if (q.isVabank) {
+        const vabankWinners = results.filter((r) => r.correct && r.delta > 0);
+        if (vabankWinners.length > 0) {
+          drinkCallout = `🍻 ${vabankWinners[0].name} rozdává 2–3 loky komukoliv!`;
+        } else {
+          const missedNames = results.filter((r) => !r.correct).slice(0, 3).map((r) => r.name).join(', ');
+          drinkCallout = missedNames
+            ? `🍺 Vabank nevyšel: ${missedNames} dávají 2 loky!`
+            : '🍻 Vabank bez poražených — na zdraví!';
+        }
+      } else if (q.type === 'estimate') {
+        const exact = results.find((r) => r.diff === 0);
+        if (exact) {
+          drinkCallout = `🍻 ${exact.name} rozdává 2–3 loky komukoliv!`;
+        } else {
+          const guessed = results.filter((r) => r.value !== null && Number.isFinite(r.diff));
+          if (guessed.length >= 2) {
+            const sortedByDiff = [...guessed].sort((a, b) => a.diff - b.diff);
+            const best = sortedByDiff[0];
+            const worst = sortedByDiff[sortedByDiff.length - 1];
+            drinkCallout = `🍺 ${worst.name} 2 loky (nejdál) • ${best.name} rozdává 1 lok!`;
+          } else {
+            const missed = results.filter((r) => !r.correct);
+            if (missed.length > 0) {
+              const names = missed.slice(0, 3).map((r) => r.name).join(', ');
+              drinkCallout = `🍺 ${names}: ${q.isDrinkBonus ? '2 loky (Pivní buly)' : '1 lok'}`;
+            } else {
+              drinkCallout = '🍻 Všichni správně — ťukněte si na gól!';
+            }
+          }
+        }
+      } else {
+        const hatTrick = results.find((r) => r.correct && (this.players.get(r.playerId)?.streak || 0) >= 3);
+        const missed = results.filter((r) => !r.correct);
+        if (hatTrick && missed.length > 0) {
+          drinkCallout = `🔥 ${hatTrick.name} má hat-trick — ostatní 1 lok!`;
+        } else if (missed.length === 0) {
+          drinkCallout = '🍻 Všichni správně — ťukněte si na gól!';
+        } else {
+          const ppMiss = missed.filter((r) => r.powerplay);
+          const regMiss = missed.filter((r) => !r.powerplay);
+          if (ppMiss.length > 0 && regMiss.length === 0) {
+            const names = ppMiss.slice(0, 3).map((r) => r.name).join(', ') + (ppMiss.length > 3 ? ` +${ppMiss.length - 3}` : '');
+            drinkCallout = `🍺 ${names}: 2 loky (trestná!)`;
+          } else if (ppMiss.length > 0) {
+            const ppNames = ppMiss.slice(0, 2).map((r) => r.name).join(', ');
+            const regNames = regMiss.slice(0, 2).map((r) => r.name).join(', ') + (regMiss.length > 2 ? ` +${regMiss.length - 2}` : '');
+            drinkCallout = `🍺 ${ppNames}: 2 loky (trestná!) • ${regNames}: ${q.isDrinkBonus ? '2 loky' : '1 lok'}`;
+          } else {
+            const names = missed.slice(0, 3).map((r) => r.name).join(', ') + (missed.length > 3 ? ` +${missed.length - 3}` : '');
+            drinkCallout = `🍺 ${names}: ${q.isDrinkBonus ? '2 loky (Pivní buly)' : '1 lok'}`;
+          }
+        }
+      }
+    }
+
     this.lastReveal = {
       questionId: q.id,
       type: q.type,
@@ -740,6 +811,7 @@ export class BulyGameEngine {
       min: q.min ?? null,
       max: q.max ?? null,
       unit: q.unit ?? '',
+      drinkCallout,
       results
     };
 
@@ -784,6 +856,18 @@ export class BulyGameEngine {
       awards.push({ title: 'Rychlík na buly', player: speedster.name, detail: `${(speedster.fastestAnswerMs / 1000).toFixed(1)} s` });
     }
 
+    if (this.drinkMode) {
+      if (sorted.length >= 2) {
+        this.podiumDrinkCallout = `🏆 ${sorted[0].name} rozdává 3 loky • ${sorted[sorted.length - 1].name} dává 2 loky za konec tabulky!`;
+      } else if (sorted.length === 1) {
+        this.podiumDrinkCallout = `🏆 ${sorted[0].name} vítězí — na zdraví šampione!`;
+      } else {
+        this.podiumDrinkCallout = null;
+      }
+    } else {
+      this.podiumDrinkCallout = null;
+    }
+
     this.awards = awards;
     this._emit();
   }
@@ -802,6 +886,7 @@ export class BulyGameEngine {
         period: q.period,
         periodTitle: q.periodTitle,
         isVabank: q.isVabank,
+        isDrinkBonus: Boolean(q.isDrinkBonus),
         prompt: this.phase === 'wager' ? null : q.prompt,
         options: this.phase === 'wager' ? null : (q.options || null),
         clues:
@@ -828,6 +913,7 @@ export class BulyGameEngine {
       speed: this.speed,
       withBots: this.withBots,
       autoAdvance: this.autoAdvance,
+      drinkMode: this.drinkMode,
       customPackTitle: this.customPack?.title || null,
       customPackCount: this.customPack?.questions?.length || 0,
       hostId: this.hostId,
@@ -841,6 +927,7 @@ export class BulyGameEngine {
       powerplayIds: [...this.powerplayActive],
       question: publicQuestion,
       reveal: this.phase === 'reveal' ? this.lastReveal : null,
+      podiumDrinkCallout: this.phase === 'podium' ? this.podiumDrinkCallout : null,
       awards: this.phase === 'podium' ? this.awards : [],
       players: this._allPlayersSorted().map((p) => ({
         id: p.id,
