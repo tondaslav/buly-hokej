@@ -67,6 +67,11 @@ const appState = {
   studioEditDraft: null,
   toastTimer: null,
   timerInterval: null,
+  lobbyHeartbeatInterval: null,
+  guestRetryInterval: null,
+  waitStartedAt: 0,
+  waitTipTimer: null,
+  waitTipShown: false,
   clockOffsetMs: 0,
   lastAutoJoinAt: 0
 };
@@ -210,6 +215,17 @@ function buildShareUrl(roomCode, mode = 'room') {
   return url.toString();
 }
 
+function mapConnText(state) {
+  const map = {
+    online: 'Živě',
+    local: 'Sólo režim',
+    connecting: 'Připojuji…',
+    reconnecting: 'Obnovuji…',
+    offline: 'Offline'
+  };
+  return map[state] || 'Připraveno';
+}
+
 function updateConnBadge(state, label) {
   appState.connState = state;
   appState.connLabel = label || '';
@@ -219,14 +235,7 @@ function updateConnBadge(state, label) {
   }
   connBadge.hidden = false;
   connBadge.dataset.state = state;
-  const map = {
-    online: 'Živě',
-    local: 'Sólo režim',
-    connecting: 'Připojuji…',
-    reconnecting: 'Obnovuji…',
-    offline: 'Offline'
-  };
-  connLabel.textContent = map[state] || label || 'Připraveno';
+  connLabel.textContent = mapConnText(state);
 }
 
 function updateSoundButton() {
@@ -269,12 +278,16 @@ function renderWithTransition(updateFn, focusHeadingId = null) {
     run();
     return;
   }
-  const t = document.startViewTransition(run);
-  t.finished.finally(() => {
-    if (focusHeadingId) {
-      document.getElementById(focusHeadingId)?.focus({ preventScroll: true });
-    }
-  });
+  try {
+    const t = document.startViewTransition(run);
+    t.finished.catch(() => {}).finally(() => {
+      if (focusHeadingId) {
+        document.getElementById(focusHeadingId)?.focus({ preventScroll: true });
+      }
+    });
+  } catch {
+    run();
+  }
 }
 
 // =========================================================================
@@ -395,12 +408,72 @@ function leaveSession(goHome = true) {
   document.body.classList.remove('tv-mode', 'in-match');
   clearInterval(appState.timerInterval);
   appState.timerInterval = null;
+  clearInterval(appState.lobbyHeartbeatInterval);
+  appState.lobbyHeartbeatInterval = null;
+  clearInterval(appState.guestRetryInterval);
+  appState.guestRetryInterval = null;
+  clearTimeout(appState.waitTipTimer);
+  appState.waitTipTimer = null;
+  appState.waitStartedAt = 0;
+  appState.waitTipShown = false;
 
   if (goHome) {
     appState.screen = 'home';
     connBadge.hidden = true;
     renderWithTransition(renderHome, 'view-heading');
   }
+}
+
+function extractRoomCode(raw) {
+  const str = String(raw || '').trim();
+  const match = str.match(/[?&](?:room|tv)=([A-Za-z0-9]{4})/i);
+  if (match) return match[1].toUpperCase();
+  return str.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+}
+
+function startHostHeartbeat() {
+  clearInterval(appState.lobbyHeartbeatInterval);
+  appState.lobbyHeartbeatInterval = setInterval(() => {
+    if (appState.role !== 'host' || appState.localOnly || !appState.engine || !appState.transport) return;
+    if (appState.engine.phase === 'lobby') {
+      appState.transport.publishState(appState.engine.getPublicState());
+    }
+  }, 6000);
+}
+
+function startGuestRetryLoop() {
+  clearInterval(appState.guestRetryInterval);
+  clearTimeout(appState.waitTipTimer);
+  appState.waitStartedAt = Date.now();
+  appState.waitTipShown = false;
+
+  appState.waitTipTimer = setTimeout(() => {
+    if (!appState.roomState && appState.screen === 'match' && appState.role !== 'host') {
+      appState.waitTipShown = true;
+      renderMatchView();
+    }
+  }, 8000);
+
+  appState.guestRetryInterval = setInterval(() => {
+    if (appState.role === 'host' || !appState.transport || appState.screen !== 'match') return;
+    if (appState.role === 'tv') {
+      if (!appState.roomState) {
+        appState.transport.sendAction({ type: 'sync' });
+      }
+      return;
+    }
+    const rs = appState.roomState;
+    const needJoin = !rs || (!getMePlayer() && rs.phase !== 'podium');
+    if (needJoin) {
+      appState.lastAutoJoinAt = Date.now();
+      appState.transport.sendAction({
+        type: 'join',
+        name: appState.profile.name,
+        jerseyNumber: appState.profile.jerseyNumber,
+        jerseyColor: appState.profile.jerseyColor
+      });
+    }
+  }, 2500);
 }
 
 function ensureValidProfileName() {
@@ -425,9 +498,21 @@ function handleHostAction(msg) {
   if (!appState.engine || !msg || typeof msg !== 'object') return;
   const tok = msg.playerToken;
   switch (msg.type) {
-    case 'sync':
+    case 'sync': {
+      if (msg.name && tok && !appState.engine.tokenToId.has(tok)) {
+        const p = appState.engine.joinPlayer({
+          token: tok,
+          name: msg.name,
+          jerseyNumber: msg.jerseyNumber,
+          jerseyColor: msg.jerseyColor
+        });
+        if (p && p.id && !p.error) {
+          appState.transport?.sendPrivate(tok, { type: 'joined', playerId: p.id });
+        }
+      }
       appState.transport?.publishState(appState.engine.getPublicState());
       break;
+    }
     case 'join': {
       const p = appState.engine.joinPlayer({
         token: tok,
@@ -465,10 +550,13 @@ function onIncomingRoomState(state) {
   if (state.serverNow) {
     appState.clockOffsetMs = state.serverNow - Date.now();
   }
+  clearTimeout(appState.waitTipTimer);
+  appState.waitTipTimer = null;
+  appState.waitTipShown = false;
   appState.roomState = state;
   if (appState.role === 'player' && state.phase === 'lobby' && !getMePlayer()) {
     const now = Date.now();
-    if (now - appState.lastAutoJoinAt > 3000) {
+    if (now - appState.lastAutoJoinAt > 2500) {
       appState.lastAutoJoinAt = now;
       appState.transport?.sendAction({
         type: 'join',
@@ -649,7 +737,14 @@ function createRoom({ solo = false } = {}) {
     onEmote: (msg) => spawnEmote(msg.emoteId, msg.senderName),
     onStatus: (st, label) => {
       updateConnBadge(st, label);
-      if (st === 'online' && appState.engine && !solo) {
+    },
+    onAnyChannelOpen: () => {
+      if (appState.engine && !solo) {
+        appState.transport?.publishState(appState.engine.getPublicState());
+      }
+    },
+    onResume: () => {
+      if (appState.engine && !solo) {
         appState.transport?.publishState(appState.engine.getPublicState());
       }
     }
@@ -660,6 +755,7 @@ function createRoom({ solo = false } = {}) {
   if (solo) {
     engine.startMatch(tok, { excludeIds: loadSeenIds() });
   } else {
+    startHostHeartbeat();
     appState.transport.publishState(engine.getPublicState());
     renderWithTransition(renderMatchView, 'view-heading');
   }
@@ -667,7 +763,7 @@ function createRoom({ solo = false } = {}) {
 
 function joinRoom(rawCode) {
   if (!ensureValidProfileName()) return;
-  const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = extractRoomCode(rawCode);
   if (code.length < 4) {
     showToast('Zadej 4místný kód zápasu.');
     return;
@@ -701,21 +797,31 @@ function joinRoom(rawCode) {
     onPrivate: onPrivateEvent,
     onStatus: (st, label) => {
       updateConnBadge(st, label);
-      if (st === 'online') {
+      const hintEl = document.getElementById('wait-conn-status');
+      if (hintEl) hintEl.textContent = appState.connLabel ? `${mapConnText(st)} (${appState.connLabel})` : mapConnText(st);
+    },
+    onAnyChannelOpen: () => {
+      sendJoin();
+    },
+    onResume: () => {
+      if (!appState.roomState || !getMePlayer()) {
         sendJoin();
+      } else {
+        appState.transport?.sendAction({ type: 'sync' });
       }
     }
   });
 
-  // Immediate join for 0ms local BroadcastChannel tabs
+  // Immediate join for 0ms local BroadcastChannel tabs & ntfy POST
   sendJoin();
 
   startTimerLoop();
+  startGuestRetryLoop();
   renderWithTransition(renderMatchView, 'view-heading');
 }
 
 function openTvMode(rawCode) {
-  const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = extractRoomCode(rawCode);
   if (code.length < 4) {
     showToast('Zadej 4místný kód zápasu pro Kostku.');
     return;
@@ -734,11 +840,18 @@ function openTvMode(rawCode) {
     playerToken: appState.playerToken,
     onState: onIncomingRoomState,
     onEmote: (msg) => spawnEmote(msg.emoteId, msg.senderName),
-    onStatus: (st, label) => updateConnBadge(st, label)
+    onStatus: (st, label) => updateConnBadge(st, label),
+    onAnyChannelOpen: () => {
+      appState.transport?.sendAction({ type: 'sync' });
+    },
+    onResume: () => {
+      appState.transport?.sendAction({ type: 'sync' });
+    }
   });
 
   generateTvQr(code);
   startTimerLoop();
+  startGuestRetryLoop();
   renderWithTransition(renderMatchView, 'view-heading');
 }
 
@@ -815,6 +928,8 @@ function renderHome() {
       aria-pressed="${p.jerseyColor === c.id}"></button>
   `).join('');
 
+  const hasPrefill = appState.joinCodePrefill.length === 4;
+
   rootEl.innerHTML = `
     <section class="home-shell">
       <div class="home-tagline">
@@ -848,17 +963,18 @@ function renderHome() {
 
         <div class="stack-sm">
           <form id="join-form" class="panel panel-tight" novalidate>
-            <div class="field" style="margin-block-end:0.4rem;">
+            ${hasPrefill ? `<div class="invite-pill">Pozvánka do kabiny <strong>${escapeHtml(appState.joinCodePrefill)}</strong> — zadej jméno a vstup</div>` : ''}
+            <div class="field" style="margin-block-end:0.35rem;">
               <label for="join-code-input">Připojit se kódem kabiny</label>
             </div>
             <div class="join-row">
               <div class="field">
-                <input id="join-code-input" class="input input-code" type="text" maxlength="4" minlength="4"
+                <input id="join-code-input" class="input input-code" type="text" minlength="4"
                   required pattern="[A-Za-z0-9]{4}" placeholder="ABCD"
-                  value="${escapeHtml(appState.joinCodePrefill)}" data-error="join-err">
+                  value="${escapeHtml(appState.joinCodePrefill)}" data-error="join-err" autocomplete="off">
                 <span id="join-err" class="error-msg">Zadej 4 znaky.</span>
               </div>
-              <button type="submit" class="btn btn-secondary">Vstoupit</button>
+              <button type="submit" class="btn ${hasPrefill ? 'btn-primary' : 'btn-secondary'}">Vstoupit</button>
             </div>
           </form>
 
@@ -877,7 +993,12 @@ function renderHome() {
 
   const nameEl = document.getElementById('profile-name');
   const numEl = document.getElementById('profile-number');
+  const joinInput = document.getElementById('join-code-input');
   const preview = document.getElementById('jersey-live-preview');
+
+  if (hasPrefill && !p.name) {
+    setTimeout(() => nameEl?.focus({ preventScroll: true }), 40);
+  }
 
   const updatePreview = () => {
     const n = Math.min(99, Math.max(1, parseInt(numEl.value, 10) || 68));
@@ -891,6 +1012,18 @@ function renderHome() {
     saveProfile();
   });
   numEl.addEventListener('input', updatePreview);
+
+  joinInput?.addEventListener('input', () => {
+    const clean = extractRoomCode(joinInput.value);
+    if (joinInput.value !== clean) joinInput.value = clean;
+  });
+  joinInput?.addEventListener('paste', (e) => {
+    const text = e.clipboardData?.getData('text') || '';
+    if (text) {
+      e.preventDefault();
+      joinInput.value = extractRoomCode(text);
+    }
+  });
 
   rootEl.querySelectorAll('.swatch-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -908,7 +1041,7 @@ function renderHome() {
   document.getElementById('join-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = document.getElementById('join-code-input');
-    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    input.value = extractRoomCode(input.value);
     if (!input.checkValidity()) {
       input.reportValidity();
       return;
@@ -917,7 +1050,7 @@ function renderHome() {
   });
 
   document.getElementById('btn-open-tv-home').addEventListener('click', () => {
-    const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+    const code = extractRoomCode(document.getElementById('join-code-input').value);
     openTvMode(code);
   });
 }
@@ -935,13 +1068,33 @@ function renderMatchView() {
   const rs = appState.roomState;
   if (!rs) {
     document.body.classList.add('in-match');
+    const connText = appState.connLabel ? `${mapConnText(appState.connState)} (${appState.connLabel})` : mapConnText(appState.connState);
     rootEl.innerHTML = `
-      <div class="panel" style="text-align:center; padding:2rem 1rem;">
+      <div class="panel" style="text-align:center; padding:1.6rem 1rem; display:grid; gap:0.75rem;">
         <h1 id="view-heading" tabindex="-1" style="font-size:1.9rem; text-transform:uppercase;">Připojuji ${escapeHtml(appState.roomCode)}…</h1>
-        <p class="text-muted" style="margin-block:0.6rem 1rem; font-size:0.9rem;">Synchronizuji kabinu.</p>
-        <button type="button" class="btn btn-ghost" id="btn-cancel-wait">Zpět na úvod</button>
+        <p id="wait-conn-status" class="text-muted" style="font-size:0.88rem; margin:0;">${escapeHtml(connText)}</p>
+        ${appState.waitTipShown ? `<p class="hint" style="margin:0; color:#ffe39b;">Ověř kód kabiny a že hostitel má otevřenou stránku BULY! na svém telefonu.</p>` : ''}
+        <div class="row-wrap" style="justify-content:center;">
+          <button type="button" class="btn btn-primary" id="btn-retry-conn">Zkusit znovu</button>
+          <button type="button" class="btn btn-ghost" id="btn-cancel-wait">Zpět na úvod</button>
+        </div>
       </div>
     `;
+    document.getElementById('btn-retry-conn')?.addEventListener('click', () => {
+      appState.transport?.reconnectNow();
+      if (appState.role === 'tv') {
+        appState.transport?.sendAction({ type: 'sync' });
+      } else {
+        appState.lastAutoJoinAt = Date.now();
+        appState.transport?.sendAction({
+          type: 'join',
+          name: appState.profile.name,
+          jerseyNumber: appState.profile.jerseyNumber,
+          jerseyColor: appState.profile.jerseyColor
+        });
+      }
+      showToast('Zkouším obnovit spojení…');
+    });
     document.getElementById('btn-cancel-wait')?.addEventListener('click', () => leaveSession(true));
     return;
   }

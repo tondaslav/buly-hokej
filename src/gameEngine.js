@@ -81,6 +81,8 @@ export class BulyGameEngine {
 
     this.createdAt = Date.now();
     this.updatedAt = Date.now();
+    this.hostSessionId = generateToken().slice(0, 12);
+    this.stateRev = 0;
     this.phase = 'lobby'; // lobby | period_intro | wager | question | reveal | podium
     this.mode = 'full';
     this.speed = 'normal';
@@ -127,6 +129,7 @@ export class BulyGameEngine {
 
   _emit() {
     this.updatedAt = Date.now();
+    this.stateRev += 1;
     this.onStateChange(this.getPublicState());
   }
 
@@ -907,6 +910,8 @@ export class BulyGameEngine {
 
     return {
       code: this.code,
+      hostSessionId: this.hostSessionId,
+      stateRev: this.stateRev,
       phase: this.phase,
       mode: this.mode,
       modeLabel: this.mode === 'custom' && this.customPack ? this.customPack.title : (modeMeta?.name || 'Plný zápas'),

@@ -252,4 +252,23 @@ assert.ok(dPodium.podiumDrinkCallout && dPodium.podiumDrinkCallout.includes('Pep
 assert.ok(dHost.score > dGuest.score);
 drinkEngine.destroy();
 
-console.log('ALL GAME ENGINE, NON-REPETITION, DRINK MODE & QUESTION BANK ASSERTIONS PASSED!');
+// 5. stateRev monotonicity, hostSessionId, and mid-match player join
+const revEngine = new BulyGameEngine({ code: 'SYNC' });
+revEngine.joinPlayer({ token: 'r-host', name: 'Marek', jerseyNumber: 1, jerseyColor: 'czech-red', isHost: true });
+const s1 = revEngine.getPublicState();
+assert.ok(typeof s1.hostSessionId === 'string' && s1.hostSessionId.length >= 8, 'Missing hostSessionId');
+assert.ok(Number.isInteger(s1.stateRev) && s1.stateRev >= 1, 'stateRev should start incrementing');
+revEngine.configureLobby('r-host', { mode: 'sprint', withBots: false });
+const s2 = revEngine.getPublicState();
+assert.ok(s2.stateRev > s1.stateRev, 'stateRev must increase on lobby config');
+revEngine.startMatch('r-host');
+const s3 = revEngine.getPublicState();
+assert.ok(s3.stateRev > s2.stateRev, 'stateRev must increase on match start');
+const latePlayer = revEngine.joinPlayer({ token: 'r-late', name: 'Pozděc', jerseyNumber: 99, jerseyColor: 'ice-white' });
+assert.ok(latePlayer && latePlayer.id && !latePlayer.error, 'Mid-match join should succeed');
+const s4 = revEngine.getPublicState();
+assert.ok(s4.stateRev > s3.stateRev, 'stateRev must increase on mid-match join');
+assert.equal(s4.players.length, 2, 'Mid-match joined player should appear in roster');
+revEngine.destroy();
+
+console.log('ALL GAME ENGINE, NON-REPETITION, DRINK MODE, STATE REV & QUESTION BANK ASSERTIONS PASSED!');
