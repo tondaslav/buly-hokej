@@ -1584,6 +1584,18 @@ dialog::backdrop {
   color: var(--ink-muted);
 }
 
+.invite-pill {
+  background: #173254;
+  border: 1px solid var(--blue);
+  color: #dcebff;
+  border-radius: 8px;
+  padding: 0.32rem 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  margin-block-end: 0.45rem;
+  text-align: center;
+}
+
 /* Utilities */
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
