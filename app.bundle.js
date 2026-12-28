@@ -19,7 +19,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     <path d="M24 64 L56 64" stroke="${i.accent}" stroke-width="2" opacity="0.65"/>
     <text x="40" y="47" text-anchor="middle" fill="${i.accent}"
       font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="26">${s}</text>
-  </svg>`}function br(n,e="room"){let t=new URL(window.location.href);return t.search="",t.hash="",e==="tv"?t.searchParams.set("tv",n):t.searchParams.set("room",n),t.toString()}function Vr(n){return{online:"\u017Div\u011B",local:"S\xF3lo re\u017Eim",connecting:"P\u0159ipojuji\u2026",reconnecting:"Obnovuji\u2026",offline:"Offline"}[n]||"P\u0159ipraveno"}function Yn(n,e){if(j.connState=n,j.connLabel=e||"",j.screen==="home"){Hr.hidden=!0;return}Hr.hidden=!1,Hr.dataset.state=n,wf.textContent=Vr(n)}function Wu(){Ws.innerHTML=`<span aria-hidden="true">${Be.muted?"\u{1F507}":"\u{1F50A}"}</span>`,Ws.setAttribute("aria-pressed",String(!Be.muted)),Ws.setAttribute("aria-label",Be.muted?"Zvuk vypnut\xFD \u2014 zapnout":"Zvuk zapnut\xFD \u2014 vypnout")}function ht(){let n=j.roomState;if(!n||j.role==="tv")return null;if(j.engine){let e=j.engine.tokenToId.get(j.playerToken);return n.players.find(t=>t.id===e)||null}if(j.myPlayerId){let e=n.players.find(t=>t.id===j.myPlayerId);if(e)return e}return n.players.find(e=>!e.isBot&&e.name===j.profile.name&&e.jerseyNumber===j.profile.jerseyNumber)||null}function na(){let n=ht();return j.role==="host"||!!n?.isHost}function Zn(n,e=null){let t=()=>{n(),e&&document.getElementById(e)?.focus({preventScroll:!0})};if(!document.startViewTransition){t();return}try{document.startViewTransition(t).finished.catch(()=>{}).finally(()=>{e&&document.getElementById(e)?.focus({preventScroll:!0})})}catch{t()}}function If(){document.querySelectorAll("dialog").forEach(e=>{if(e.querySelectorAll("[data-close-dialog]").forEach(t=>{t.addEventListener("click",()=>e.close())}),e.addEventListener("close",()=>{e.returnValue=""}),!("closedBy"in HTMLDialogElement.prototype)&&e.getAttribute("closedby")==="any"){let t=s=>{let r=e.getBoundingClientRect();return s.clientX<r.left||s.clientX>r.right||s.clientY<r.top||s.clientY>r.bottom},i=!1;e.addEventListener("pointerdown",s=>{i=t(s)}),e.addEventListener("pointerup",s=>{i&&t(s)&&e.close()})}})}function Pf(){let n=(t,i)=>{let s=t.dataset.error;if(!s)return;let r=(t.getAttribute("aria-describedby")||"").split(/\s+/).filter(o=>o&&o!==s);i&&r.push(s),r.length?t.setAttribute("aria-describedby",r.join(" ")):t.removeAttribute("aria-describedby")},e=(t,i=!1)=>{if(!t.matches?.("input, select, textarea"))return;let s=!1;try{s=t.matches(":user-invalid")}catch{s=!1}if(t.setAttribute("aria-invalid",s?"true":"false"),n(t,s),s&&i&&t.dataset.error){let r=document.getElementById(t.dataset.error);r&&Zt(r.textContent.trim())}};document.addEventListener("blur",t=>e(t.target,!0),!0),document.addEventListener("input",t=>{t.target.hasAttribute?.("aria-invalid")&&e(t.target,!1)}),document.addEventListener("invalid",t=>e(t.target,!0),!0)}function Xn(n,e){let t=Xu.find(s=>s.id===n);if(!t)return;let i=document.createElement("div");i.className="floating-emote",i.style.insetInlineStart=`${12+Math.random()*68}%`,i.textContent=`${t.label} \u2014 ${e||"Fanou\u0161ek"}`,_f.appendChild(i),setTimeout(()=>i.remove(),2550)}function Cf(n){let e=Date.now();if(e-j.lastEmoteAt<1100)return;j.lastEmoteAt=e;let t=j.profile.name||"Hr\xE1\u010D";j.transport&&j.transport.sendEmote(n,t),Xn(n,t),n==="goal"?Be.playGoalHorn():n==="ref"&&Be.playWhistle()}function Xt(n=!0){j.transport&&j.role==="player"&&j.roomCode&&j.transport.sendAction({type:"leave"}),j.transport?.close(),j.transport=null,j.engine?.destroy(),j.engine=null,j.roomState=null,j.roomCode="",j.myPlayerId=null,j.role="player",j.localOnly=!1,j.lastRenderedPhaseKey="",j.lastSoundPhaseKey="",j.myEliminatedIndices=[],j.myEliminatedRound=-1,j.myLocalAnswerSentRound=-1,j.myLocalWagerSentRound=-1,j.draftEstimate=null,j.draftWager=null,j.tvQrSvg="",document.body.classList.remove("tv-mode","in-match"),clearInterval(j.timerInterval),j.timerInterval=null,clearInterval(j.lobbyHeartbeatInterval),j.lobbyHeartbeatInterval=null,clearInterval(j.guestRetryInterval),j.guestRetryInterval=null,clearTimeout(j.waitTipTimer),j.waitTipTimer=null,j.waitStartedAt=0,j.waitTipShown=!1,n&&(j.screen="home",Hr.hidden=!0,Zn(Ys,"view-heading"))}function gr(n){let e=String(n||"").trim(),t=e.match(/[?&](?:room|tv)=([A-Za-z0-9]{4})/i);return t?t[1].toUpperCase():e.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4)}function xf(){clearInterval(j.lobbyHeartbeatInterval),j.lobbyHeartbeatInterval=setInterval(()=>{j.role!=="host"||j.localOnly||!j.engine||!j.transport||j.engine.phase==="lobby"&&j.transport.publishState(j.engine.getPublicState())},6e3)}function rd(){clearInterval(j.guestRetryInterval),clearTimeout(j.waitTipTimer),j.waitStartedAt=Date.now(),j.waitTipShown=!1,j.waitTipTimer=setTimeout(()=>{!j.roomState&&j.screen==="match"&&j.role!=="host"&&(j.waitTipShown=!0,ft())},8e3),j.guestRetryInterval=setInterval(()=>{if(j.role==="host"||!j.transport||j.screen!=="match")return;if(j.role==="tv"){j.roomState||j.transport.sendAction({type:"sync"});return}let n=j.roomState;(!n||!ht()&&n.phase!=="podium")&&(j.lastAutoJoinAt=Date.now(),j.transport.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor}))},2500)}function nd(){let n=document.getElementById("profile-name"),e=document.getElementById("profile-number");return n&&(j.profile.name=n.value.trim().slice(0,20)),e&&(j.profile.jerseyNumber=Math.min(99,Math.max(1,parseInt(e.value,10)||68))),j.profile.name?(Gs(),!0):(n&&(n.setCustomValidity("Zadej p\u0159ezd\xEDvku."),n.reportValidity(),n.setCustomValidity("")),He("Nejd\u0159\xEDv si zadej p\u0159ezd\xEDvku na dres."),!1)}function jf(n){if(!j.engine||!n||typeof n!="object")return;let e=n.playerToken;switch(n.type){case"sync":{if(n.name&&e&&!j.engine.tokenToId.has(e)){let t=j.engine.joinPlayer({token:e,name:n.name,jerseyNumber:n.jerseyNumber,jerseyColor:n.jerseyColor});t&&t.id&&!t.error&&j.transport?.sendPrivate(e,{type:"joined",playerId:t.id})}j.transport?.publishState(j.engine.getPublicState());break}case"join":{let t=j.engine.joinPlayer({token:e,name:n.name,jerseyNumber:n.jerseyNumber,jerseyColor:n.jerseyColor});t&&t.id&&!t.error?(j.transport?.sendPrivate(e,{type:"joined",playerId:t.id}),Be.playFaceoff()):t?.error&&j.transport?.sendPrivate(e,{type:"error",message:t.error});break}case"leave":j.engine.leavePlayer(e);break;case"answer":j.engine.submitAnswer(e,n.value);break;case"wager":j.engine.submitWager(e,n.amount);break;case"powerup":j.engine.activatePowerup(e,n.kind);break;default:break}}function od(n){if(!(!n||typeof n!="object")){if(n.serverNow&&(j.clockOffsetMs=n.serverNow-Date.now()),clearTimeout(j.waitTipTimer),j.waitTipTimer=null,j.waitTipShown=!1,j.roomState=n,j.role==="player"&&n.phase==="lobby"&&!ht()){let e=Date.now();e-j.lastAutoJoinAt>2500&&(j.lastAutoJoinAt=e,j.transport?.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor}))}id(n),ft()}}function id(n){let e=`${n.phase}:${n.roundIndex}:${n.question?.clueStage||0}`;if(n.phase==="period_intro"&&j.lastSoundPhaseKey!==`intro:${n.roundIndex}`)j.lastSoundPhaseKey=`intro:${n.roundIndex}`,Be.playFaceoff(),Zt(n.question?.periodTitle||"Za\u010D\xEDn\xE1 dal\u0161\xED t\u0159etina");else if(n.phase==="question"&&j.lastSoundPhaseKey!==`q:${n.roundIndex}`){if(j.lastSoundPhaseKey=`q:${n.roundIndex}`,j.lastTickSec=null,j.draftEstimate=null,j.myLocalAnswerSentRound=-1,n.question?.type==="estimate"){let t=Math.round((n.question.min+n.question.max)/2/(n.question.step||1))*(n.question.step||1);j.draftEstimate=t}Be.playWhistle(),Zt(`Ot\xE1zka ${(n.roundIndex||0)+1}: ${n.question?.prompt||""}`)}else if(n.phase==="reveal"&&j.lastSoundPhaseKey!==`rev:${n.roundIndex}`){j.lastSoundPhaseKey=`rev:${n.roundIndex}`,Af(n.reveal?.questionId);let t=ht(),i=t?n.reveal?.results?.find(s=>s.playerId===t.id):null;i?.correct?(i.delta>=1e3?Be.playGoalHorn():Be.playCorrect(),Zt(`Spr\xE1vn\u011B! +${i.delta} bod\u016F.`)):t?(Be.playWrong(),Zt(`Vedle. Spr\xE1vn\xE1 odpov\u011B\u010F: ${n.reveal?.correctText||""}`)):Be.playWhistle()}else if(n.phase==="podium"&&j.lastSoundPhaseKey!=="podium")j.lastSoundPhaseKey="podium",Be.playFanfare(),Nf(n),Zt("Konec z\xE1pasu! Vyhl\xE1\u0161en\xED v\xFDsledk\u016F.");else if(n.phase==="wager"&&j.lastSoundPhaseKey!==`wager:${n.roundIndex}`){j.lastSoundPhaseKey=`wager:${n.roundIndex}`,j.myLocalWagerSentRound=-1;let t=ht(),i=Math.max(t?.score||0,1e3);j.draftWager=Math.round(i*.5/50)*50,Be.playGoalHorn()}j.lastRenderedPhaseKey!==e&&n.phase==="lobby"&&(j.lastSoundPhaseKey="",j.savedHofKey="")}function Nf(n){let e=`${n.code}-${n.players.map(i=>`${i.name}:${i.score}`).join("|")}`;if(j.savedHofKey===e)return;j.savedHofKey=e;let t=ed();t.unshift({id:Date.now(),date:new Date().toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric"}),modeLabel:n.modeLabel||"Pln\xFD z\xE1pas",code:n.code,standings:n.players.slice(0,8).map(i=>({name:i.name,jerseyNumber:i.jerseyNumber,score:i.score}))}),vr(ta,t.slice(0,25))}function oa(){clearInterval(j.timerInterval),j.timerInterval=setInterval(()=>{let n=j.roomState;if(!n||!n.phaseEndsAt||n.phase!=="question"&&n.phase!=="wager")return;let e=Date.now()+(j.role==="host"?0:j.clockOffsetMs||0),t=Math.max(1,n.phaseEndsAt-n.phaseStartedAt),i=Math.max(0,n.phaseEndsAt-e),s=i/t,r=Math.ceil(i/1e3),o=document.getElementById("hud-timer-fill"),a=document.getElementById("hud-timer-sec");o&&(o.style.transform=`scaleX(${s.toFixed(4)})`,o.dataset.urgent=String(r<=5)),a&&(a.textContent=`${r} s`,a.dataset.urgent=String(r<=5)),r<=5&&r>0&&r!==j.lastTickSec&&n.phase==="question"&&(j.lastTickSec=r,Be.playTick(r<=3))},100)}async function sd(n){try{j.tvQrSvg=await ea.default.toString(br(n,"room"),{type:"svg",margin:1,color:{dark:"#0b1119",light:"#ffffff"}});let e=document.getElementById("tv-qr-slot");e&&(e.innerHTML=j.tvQrSvg)}catch{}}function Ju({solo:n=!1}={}){if(!nd())return;Be.unlock(),Xt(!1);let e=jo(4),t=td(e);j.roomCode=e,j.playerToken=t,j.role="host",j.localOnly=n,j.screen="match";let i=new dn({code:e,onStateChange:r=>{j.roomState=r,j.transport&&!n&&j.transport.publishState(r),id(r),ft()},onPrivateMessage:(r,o)=>{r===t?ld(o):j.transport?.sendPrivate(r,o)}});j.engine=i;let s=i.joinPlayer({token:t,name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor,isHost:!0});j.myPlayerId=s.id,n&&i.configureLobby(t,{mode:"sprint",withBots:!0,speed:"normal"}),j.transport=new mr({roomCode:e,role:"host",playerToken:t,localOnly:n,onAction:jf,onEmote:r=>Xn(r.emoteId,r.senderName),onStatus:(r,o)=>{Yn(r,o)},onAnyChannelOpen:()=>{j.engine&&!n&&j.transport?.publishState(j.engine.getPublicState())},onResume:()=>{j.engine&&!n&&j.transport?.publishState(j.engine.getPublicState())}}),oa(),n?i.startMatch(t,{excludeIds:Qn()}):(xf(),j.transport.publishState(i.getPublicState()),Zn(ft,"view-heading"))}function Mf(n){if(!nd())return;let e=gr(n);if(e.length<4){He("Zadej 4m\xEDstn\xFD k\xF3d z\xE1pasu.");return}Be.unlock(),Xt(!1);let t=td(e);j.roomCode=e,j.playerToken=t,j.role="player",j.localOnly=!1,j.screen="match";let i=()=>{j.lastAutoJoinAt=Date.now(),j.transport?.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor})};j.transport=new mr({roomCode:e,role:"player",playerToken:t,onState:od,onEmote:s=>Xn(s.emoteId,s.senderName),onPrivate:ld,onStatus:(s,r)=>{Yn(s,r);let o=document.getElementById("wait-conn-status");o&&(o.textContent=j.connLabel?`${Vr(s)} (${j.connLabel})`:Vr(s))},onAnyChannelOpen:()=>{i()},onResume:()=>{!j.roomState||!ht()?i():j.transport?.sendAction({type:"sync"})}}),i(),oa(),rd(),Zn(ft,"view-heading")}function ad(n){let e=gr(n);if(e.length<4){He("Zadej 4m\xEDstn\xFD k\xF3d z\xE1pasu pro Kostku.");return}Xt(!1),j.roomCode=e,j.playerToken=`tv-${cr()}`,j.role="tv",j.localOnly=!1,j.screen="match",document.body.classList.add("tv-mode"),j.transport=new mr({roomCode:e,role:"tv",playerToken:j.playerToken,onState:od,onEmote:t=>Xn(t.emoteId,t.senderName),onStatus:(t,i)=>Yn(t,i),onAnyChannelOpen:()=>{j.transport?.sendAction({type:"sync"})},onResume:()=>{j.transport?.sendAction({type:"sync"})}}),sd(e),oa(),rd(),Zn(ft,"view-heading")}function ld(n){n&&(n.type==="joined"&&n.playerId?(j.myPlayerId=n.playerId,ft()):n.type==="fiftyfifty"&&Array.isArray(n.eliminated)?(j.myEliminatedRound=n.roundIndex,j.myEliminatedIndices=n.eliminated,Be.playCorrect(),He("50/50 aktivov\xE1no \u2014 dv\u011B \u0161patn\xE9 mo\u017Enosti vy\u0159azeny!"),ft()):n.type==="error"&&n.message&&He(n.message))}function Gu(n){let e=j.roomState;!e||e.phase!=="question"||j.myLocalAnswerSentRound!==e.roundIndex&&(j.myLocalAnswerSentRound=e.roundIndex,Be.playFaceoff(),j.engine?j.engine.submitAnswer(j.playerToken,n):(j.transport?.sendAction({type:"answer",value:n}),ft()))}function Rf(n){let e=j.roomState;!e||e.phase!=="wager"||(j.myLocalWagerSentRound=e.roundIndex,Be.playFaceoff(),j.engine?j.engine.submitWager(j.playerToken,n):(j.transport?.sendAction({type:"wager",amount:n}),ft()))}function Qu(n){j.engine?(j.engine.activatePowerup(j.playerToken,n),n==="powerplay"&&He("\u26A1 P\u0159esilovka 2\xD7 aktivn\xED! Te\u010F hlavn\u011B trefit.")):(j.transport?.sendAction({type:"powerup",kind:n}),n==="powerplay"&&He("\u26A1 P\u0159esilovka 2\xD7 aktivn\xED!"))}function Ys(){document.title="BULY! \u2014 Hokejov\xFD kv\xEDz & tipova\u010Dka",document.body.classList.remove("in-match"),Hr.hidden=!0;let n=j.profile,e=xt.map(l=>`
+  </svg>`}function br(n,e="room"){let t=new URL(window.location.href);return t.search="",t.hash="",e==="tv"?t.searchParams.set("tv",n):t.searchParams.set("room",n),t.toString()}function Vr(n){return{online:"\u017Div\u011B",local:"S\xF3lo re\u017Eim",connecting:"P\u0159ipojuji\u2026",reconnecting:"Obnovuji\u2026",offline:"Offline"}[n]||"P\u0159ipraveno"}function Yn(n,e){if(j.connState=n,j.connLabel=e||"",j.screen==="home"){Hr.hidden=!0;return}Hr.hidden=!1,Hr.dataset.state=n,wf.textContent=Vr(n)}function Wu(){Ws.innerHTML=`<span aria-hidden="true">${Be.muted?"\u{1F507}":"\u{1F50A}"}</span>`,Ws.setAttribute("aria-pressed",String(!Be.muted)),Ws.setAttribute("aria-label",Be.muted?"Zvuk vypnut\xFD \u2014 zapnout":"Zvuk zapnut\xFD \u2014 vypnout")}function ht(){let n=j.roomState;if(!n||j.role==="tv")return null;if(j.engine){let e=j.engine.tokenToId.get(j.playerToken);return n.players.find(t=>t.id===e)||null}if(j.myPlayerId){let e=n.players.find(t=>t.id===j.myPlayerId);if(e)return e}return n.players.find(e=>!e.isBot&&e.name===j.profile.name&&e.jerseyNumber===j.profile.jerseyNumber)||null}function na(){let n=ht();return j.role==="host"||!!n?.isHost}function Zn(n,e=null){let t=()=>{n(),e&&document.getElementById(e)?.focus({preventScroll:!0})};if(!document.startViewTransition){t();return}try{document.startViewTransition(t).finished.catch(()=>{}).finally(()=>{e&&document.getElementById(e)?.focus({preventScroll:!0})})}catch{t()}}function If(){document.querySelectorAll("dialog").forEach(e=>{if(e.querySelectorAll("[data-close-dialog]").forEach(t=>{t.addEventListener("click",()=>e.close())}),e.addEventListener("close",()=>{e.returnValue=""}),!("closedBy"in HTMLDialogElement.prototype)&&e.getAttribute("closedby")==="any"){let t=s=>{let r=e.getBoundingClientRect();return s.clientX<r.left||s.clientX>r.right||s.clientY<r.top||s.clientY>r.bottom},i=!1;e.addEventListener("pointerdown",s=>{i=t(s)}),e.addEventListener("pointerup",s=>{i&&t(s)&&e.close()})}})}function Pf(){let n=(t,i)=>{let s=t.dataset.error;if(!s)return;let r=(t.getAttribute("aria-describedby")||"").split(/\s+/).filter(o=>o&&o!==s);i&&r.push(s),r.length?t.setAttribute("aria-describedby",r.join(" ")):t.removeAttribute("aria-describedby")},e=(t,i=!1)=>{if(!t.matches?.("input, select, textarea"))return;let s=!1;try{s=t.matches(":user-invalid")}catch{s=!1}if(t.setAttribute("aria-invalid",s?"true":"false"),n(t,s),s&&i&&t.dataset.error){let r=document.getElementById(t.dataset.error);r&&Zt(r.textContent.trim())}};document.addEventListener("blur",t=>e(t.target,!0),!0),document.addEventListener("input",t=>{t.target.hasAttribute?.("aria-invalid")&&e(t.target,!1)}),document.addEventListener("invalid",t=>e(t.target,!0),!0)}function Xn(n,e){let t=Xu.find(s=>s.id===n);if(!t)return;let i=document.createElement("div");i.className="floating-emote",i.style.insetInlineStart=`${12+Math.random()*68}%`,i.textContent=`${t.label} \u2014 ${e||"Fanou\u0161ek"}`,_f.appendChild(i),setTimeout(()=>i.remove(),2550)}function Cf(n){let e=Date.now();if(e-j.lastEmoteAt<1100)return;j.lastEmoteAt=e;let t=j.profile.name||"Hr\xE1\u010D";j.transport&&j.transport.sendEmote(n,t),Xn(n,t),n==="goal"?Be.playGoalHorn():n==="ref"&&Be.playWhistle()}function Xt(n=!0){j.transport&&j.role==="player"&&j.roomCode&&j.transport.sendAction({type:"leave"}),j.transport?.close(),j.transport=null,j.engine?.destroy(),j.engine=null,j.roomState=null,j.roomCode="",j.myPlayerId=null,j.role="player",j.localOnly=!1,j.lastRenderedPhaseKey="",j.lastSoundPhaseKey="",j.myEliminatedIndices=[],j.myEliminatedRound=-1,j.myLocalAnswerSentRound=-1,j.myLocalWagerSentRound=-1,j.draftEstimate=null,j.draftWager=null,j.tvQrSvg="",document.body.classList.remove("tv-mode","in-match"),clearInterval(j.timerInterval),j.timerInterval=null,clearInterval(j.lobbyHeartbeatInterval),j.lobbyHeartbeatInterval=null,clearInterval(j.guestRetryInterval),j.guestRetryInterval=null,clearTimeout(j.waitTipTimer),j.waitTipTimer=null,j.waitStartedAt=0,j.waitTipShown=!1,n&&(j.screen="home",Hr.hidden=!0,Zn(Ys,"view-heading"))}function gr(n){let e=String(n||"").trim(),t=e.match(/[?&](?:room|tv)=([A-Za-z0-9]{4})/i);return t?t[1].toUpperCase():e.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4)}function xf(){clearInterval(j.lobbyHeartbeatInterval),j.lobbyHeartbeatInterval=setInterval(()=>{j.role!=="host"||j.localOnly||!j.engine||!j.transport||j.engine.phase==="lobby"&&j.transport.publishState(j.engine.getPublicState())},6e3)}function rd(){clearInterval(j.guestRetryInterval),clearTimeout(j.waitTipTimer),j.waitStartedAt=Date.now(),j.waitTipShown=!1,j.waitTipTimer=setTimeout(()=>{!j.roomState&&j.screen==="match"&&j.role!=="host"&&(j.waitTipShown=!0,ft())},8e3),j.guestRetryInterval=setInterval(()=>{if(j.role==="host"||!j.transport||j.screen!=="match")return;if(j.role==="tv"){j.roomState||j.transport.sendAction({type:"sync"});return}let n=j.roomState;(!n||!ht()&&n.phase!=="podium")&&(j.lastAutoJoinAt=Date.now(),j.transport.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor}))},2500)}function nd(){let n=document.getElementById("profile-name"),e=document.getElementById("profile-number");return n&&(j.profile.name=n.value.trim().slice(0,20)),e&&(j.profile.jerseyNumber=Math.min(99,Math.max(1,parseInt(e.value,10)||68))),j.profile.name?(Gs(),!0):(n&&(n.setCustomValidity("Zadej p\u0159ezd\xEDvku."),n.reportValidity(),n.setCustomValidity("")),He("Nejd\u0159\xEDv si zadej p\u0159ezd\xEDvku na dres."),!1)}function jf(n){if(!j.engine||!n||typeof n!="object")return;let e=n.playerToken;switch(n.type){case"sync":{if(n.name&&e&&!j.engine.tokenToId.has(e)){let t=j.engine.joinPlayer({token:e,name:n.name,jerseyNumber:n.jerseyNumber,jerseyColor:n.jerseyColor});t&&t.id&&!t.error&&j.transport?.sendPrivate(e,{type:"joined",playerId:t.id})}j.transport?.publishState(j.engine.getPublicState());break}case"join":{let t=j.engine.joinPlayer({token:e,name:n.name,jerseyNumber:n.jerseyNumber,jerseyColor:n.jerseyColor});t&&t.id&&!t.error?(j.transport?.sendPrivate(e,{type:"joined",playerId:t.id}),Be.playFaceoff()):t?.error&&j.transport?.sendPrivate(e,{type:"error",message:t.error});break}case"leave":j.engine.leavePlayer(e);break;case"answer":j.engine.submitAnswer(e,n.value);break;case"wager":j.engine.submitWager(e,n.amount);break;case"powerup":j.engine.activatePowerup(e,n.kind);break;default:break}}function od(n){if(!(!n||typeof n!="object")){if(n.serverNow&&(j.clockOffsetMs=n.serverNow-Date.now()),clearTimeout(j.waitTipTimer),j.waitTipTimer=null,j.waitTipShown=!1,j.roomState=n,j.role==="player"&&n.phase==="lobby"&&!ht()){let e=Date.now();e-j.lastAutoJoinAt>2500&&(j.lastAutoJoinAt=e,j.transport?.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor}))}id(n),ft()}}function id(n){let e=`${n.phase}:${n.roundIndex}:${n.question?.clueStage||0}`;if(n.phase==="period_intro"&&j.lastSoundPhaseKey!==`intro:${n.roundIndex}`)j.lastSoundPhaseKey=`intro:${n.roundIndex}`,Be.playFaceoff(),Zt(n.question?.periodTitle||"Za\u010D\xEDn\xE1 dal\u0161\xED t\u0159etina");else if(n.phase==="question"&&j.lastSoundPhaseKey!==`q:${n.roundIndex}`){if(j.lastSoundPhaseKey=`q:${n.roundIndex}`,j.lastTickSec=null,j.draftEstimate=null,j.myLocalAnswerSentRound=-1,n.question?.type==="estimate"){let t=Math.round((n.question.min+n.question.max)/2/(n.question.step||1))*(n.question.step||1);j.draftEstimate=t}Be.playWhistle(),Zt(`Ot\xE1zka ${(n.roundIndex||0)+1}: ${n.question?.prompt||""}`)}else if(n.phase==="reveal"&&j.lastSoundPhaseKey!==`rev:${n.roundIndex}`){j.lastSoundPhaseKey=`rev:${n.roundIndex}`,Af(n.reveal?.questionId);let t=ht(),i=t?n.reveal?.results?.find(s=>s.playerId===t.id):null;i?.correct?(i.delta>=1e3?Be.playGoalHorn():Be.playCorrect(),Zt(`Spr\xE1vn\u011B! +${i.delta} bod\u016F.`)):t?(Be.playWrong(),Zt(`Vedle. Spr\xE1vn\xE1 odpov\u011B\u010F: ${n.reveal?.correctText||""}`)):Be.playWhistle()}else if(n.phase==="podium"&&j.lastSoundPhaseKey!=="podium")j.lastSoundPhaseKey="podium",Be.playFanfare(),Nf(n),Zt("Konec z\xE1pasu! Vyhl\xE1\u0161en\xED v\xFDsledk\u016F.");else if(n.phase==="wager"&&j.lastSoundPhaseKey!==`wager:${n.roundIndex}`){j.lastSoundPhaseKey=`wager:${n.roundIndex}`,j.myLocalWagerSentRound=-1;let t=ht(),i=Math.max(t?.score||0,1e3);j.draftWager=Math.round(i*.5/50)*50,Be.playGoalHorn()}j.lastRenderedPhaseKey!==e&&n.phase==="lobby"&&(j.lastSoundPhaseKey="",j.savedHofKey="")}function Nf(n){let e=`${n.code}-${n.players.map(i=>`${i.name}:${i.score}`).join("|")}`;if(j.savedHofKey===e)return;j.savedHofKey=e;let t=ed();t.unshift({id:Date.now(),date:new Date().toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric"}),modeLabel:n.modeLabel||"Pln\xFD z\xE1pas",code:n.code,standings:n.players.slice(0,8).map(i=>({name:i.name,jerseyNumber:i.jerseyNumber,score:i.score}))}),vr(ta,t.slice(0,25))}function oa(){clearInterval(j.timerInterval),j.timerInterval=setInterval(()=>{let n=j.roomState;if(!n||!n.phaseEndsAt||n.phase!=="question"&&n.phase!=="wager")return;let e=Date.now()+(j.role==="host"?0:j.clockOffsetMs||0),t=Math.max(1,n.phaseEndsAt-n.phaseStartedAt),i=Math.max(0,n.phaseEndsAt-e),s=i/t,r=Math.ceil(i/1e3),o=document.getElementById("hud-timer-fill"),a=document.getElementById("hud-timer-sec");o&&(o.style.transform=`scaleX(${s.toFixed(4)})`,o.dataset.urgent=String(r<=5)),a&&(a.textContent=`${r} s`,a.dataset.urgent=String(r<=5)),r<=5&&r>0&&r!==j.lastTickSec&&n.phase==="question"&&(j.lastTickSec=r,Be.playTick(r<=3))},100)}async function sd(n){try{j.tvQrSvg=await ea.default.toString(br(n,"room"),{type:"svg",margin:1,color:{dark:"#0b1119",light:"#ffffff"}});let e=document.getElementById("tv-qr-slot");e&&(e.innerHTML=j.tvQrSvg)}catch{}}function Ju({solo:n=!1}={}){if(!nd())return;Be.unlock(),Xt(!1);let e=jo(4),t=td(e);j.roomCode=e,j.playerToken=t,j.role="host",j.localOnly=n,j.screen="match";let i=new dn({code:e,onStateChange:r=>{j.roomState=r,j.transport&&!n&&j.transport.publishState(r),id(r),ft()},onPrivateMessage:(r,o)=>{r===t?ld(o):j.transport?.sendPrivate(r,o)}});j.engine=i;let s=i.joinPlayer({token:t,name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor,isHost:!0});j.myPlayerId=s.id,n&&i.configureLobby(t,{mode:"sprint",withBots:!0,speed:"normal"}),j.transport=new mr({roomCode:e,role:"host",playerToken:t,localOnly:n,onAction:jf,onEmote:r=>Xn(r.emoteId,r.senderName),onStatus:(r,o)=>{Yn(r,o)},onAnyChannelOpen:()=>{j.engine&&!n&&j.transport?.publishState(j.engine.getPublicState())},onResume:()=>{j.engine&&!n&&j.transport?.publishState(j.engine.getPublicState())}}),oa(),n?i.startMatch(t,{excludeIds:Qn()}):(xf(),j.transport.publishState(i.getPublicState()),Zn(ft,"view-heading"))}function Mf(n){if(!nd())return;let e=gr(n);if(e.length<4){He("Zadej 4m\xEDstn\xFD k\xF3d z\xE1pasu.");return}Be.unlock(),Xt(!1);let t=td(e);j.roomCode=e,j.playerToken=t,j.role="player",j.localOnly=!1,j.screen="match";let i=()=>{j.lastAutoJoinAt=Date.now(),j.transport?.sendAction({type:"join",name:j.profile.name,jerseyNumber:j.profile.jerseyNumber,jerseyColor:j.profile.jerseyColor})};j.transport=new mr({roomCode:e,role:"player",playerToken:t,onState:od,onEmote:s=>Xn(s.emoteId,s.senderName),onPrivate:ld,onStatus:(s,r)=>{Yn(s,r);let o=document.getElementById("wait-conn-status");o&&(o.textContent=j.connLabel?`${Vr(s)} (${j.connLabel})`:Vr(s))},onAnyChannelOpen:()=>{i()},onResume:()=>{!j.roomState||!ht()?i():j.transport?.sendAction({type:"sync"})}}),i(),oa(),rd(),Zn(ft,"view-heading")}function ad(n){let e=gr(n);if(e.length<4){He("Zadej 4m\xEDstn\xFD k\xF3d z\xE1pasu pro Kostku.");return}Xt(!1),j.roomCode=e,j.playerToken=`tv-${cr()}`,j.role="tv",j.localOnly=!1,j.screen="match",document.body.classList.add("tv-mode"),j.transport=new mr({roomCode:e,role:"tv",playerToken:j.playerToken,onState:od,onEmote:t=>Xn(t.emoteId,t.senderName),onStatus:(t,i)=>Yn(t,i),onAnyChannelOpen:()=>{j.transport?.sendAction({type:"sync"})},onResume:()=>{j.transport?.sendAction({type:"sync"})}}),sd(e),oa(),rd(),Zn(ft,"view-heading")}function ld(n){n&&(n.type==="joined"&&n.playerId?(j.myPlayerId=n.playerId,ft()):n.type==="fiftyfifty"&&Array.isArray(n.eliminated)?(j.myEliminatedRound=n.roundIndex,j.myEliminatedIndices=n.eliminated,Be.playCorrect(),He("50/50 aktivov\xE1no \u2014 dv\u011B \u0161patn\xE9 mo\u017Enosti vy\u0159azeny!"),ft()):n.type==="error"&&n.message&&He(n.message))}function Gu(n){let e=j.roomState;!e||e.phase!=="question"||j.myLocalAnswerSentRound!==e.roundIndex&&(j.myLocalAnswerSentRound=e.roundIndex,Be.playFaceoff(),j.engine?j.engine.submitAnswer(j.playerToken,n):(j.transport?.sendAction({type:"answer",value:n}),ft()))}function Rf(n){let e=j.roomState;!e||e.phase!=="wager"||(j.myLocalWagerSentRound=e.roundIndex,Be.playFaceoff(),j.engine?j.engine.submitWager(j.playerToken,n):(j.transport?.sendAction({type:"wager",amount:n}),ft()))}function Qu(n){j.engine?(j.engine.activatePowerup(j.playerToken,n),n==="powerplay"&&He("\u26A1 P\u0159esilovka 2\xD7 aktivn\xED! Te\u010F hlavn\u011B trefit.")):(j.transport?.sendAction({type:"powerup",kind:n}),n==="powerplay"&&He("\u26A1 P\u0159esilovka 2\xD7 aktivn\xED!"))}function Ys(){document.title="BULY! \xB7 Hokejov\xFD kv\xEDz a tipova\u010Dka",document.body.classList.remove("in-match"),Hr.hidden=!0;let n=j.profile,e=xt.map(l=>`
     <button type="button" class="swatch-btn" data-color="${l.id}"
       style="background:${l.primary}; border-color:${l.trim};"
       aria-label="${Ce(l.name)}"
@@ -28,7 +28,11 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     <section class="home-shell">
       <div class="home-tagline">
         <h1 id="view-heading" tabindex="-1">Hokejov\xE1 p\xE1rty</h1>
-        <span class="home-stat tabular">${un.length.toLocaleString("cs-CZ")} ot\xE1zek \u2022 0 K\u010D</span>
+        <div class="home-stat home-meta-pair tabular">
+          <span>${un.length.toLocaleString("cs-CZ")} ot\xE1zek</span>
+          <span class="home-meta-sep" aria-hidden="true"></span>
+          <span>Zdarma</span>
+        </div>
       </div>
 
       <div class="home-grid-desktop">
@@ -46,7 +50,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
                 <span id="name-err" class="error-msg">Zadej p\u0159ezd\xEDvku.</span>
               </div>
               <div class="field">
-                <label for="profile-number"># Dres</label>
+                <label for="profile-number">\u010C\xEDslo dresu</label>
                 <input id="profile-number" class="input tabular" type="number" min="1" max="99" step="1"
                   value="${n.jerseyNumber}" style="text-align:center;">
               </div>
@@ -57,7 +61,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
         <div class="stack-sm">
           <form id="join-form" class="panel panel-tight" novalidate>
-            ${t?`<div class="invite-pill">Pozv\xE1nka do kabiny <strong>${Ce(j.joinCodePrefill)}</strong> \u2014 zadej jm\xE9no a vstup</div>`:""}
+            ${t?`<div class="invite-pill">Pozv\xE1nka do kabiny <strong>${Ce(j.joinCodePrefill)}</strong>: zadej jm\xE9no a vstup</div>`:""}
             <div class="field" style="margin-block-end:0.35rem;">
               <label for="join-code-input">P\u0159ipojit se k\xF3dem kabiny</label>
             </div>
@@ -80,7 +84,17 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       </div>
 
       <div class="home-secondary-row">
-        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-sm">\u{1F4FA} Re\u017Eim Kostka (TV)</button>
+        <div class="home-modes-strip">
+          <span>Rychl\xE9 buly</span>
+          <span>Tipova\u010Dka na p\u0159esno</span>
+          <span>Rozhod\u010D\xED</span>
+          <span>Kdo je to?</span>
+          <span>Vabank</span>
+        </div>
+        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-sm">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15"/><polyline points="17 2 12 7 7 2"/></svg>
+          Re\u017Eim Kostka (TV)
+        </button>
       </div>
     </section>
   `;let i=document.getElementById("profile-name"),s=document.getElementById("profile-number"),r=document.getElementById("join-code-input"),o=document.getElementById("jersey-live-preview");t&&!n.name&&setTimeout(()=>i?.focus({preventScroll:!0}),40);let a=()=>{let l=Math.min(99,Math.max(1,parseInt(s.value,10)||68));j.profile.jerseyNumber=l,o.innerHTML=Qs(l,j.profile.jerseyColor),Gs()};i.addEventListener("input",()=>{j.profile.name=i.value.slice(0,20),Gs()}),s.addEventListener("input",a),r?.addEventListener("input",()=>{let l=gr(r.value);r.value!==l&&(r.value=l)}),r?.addEventListener("paste",l=>{let c=l.clipboardData?.getData("text")||"";c&&(l.preventDefault(),r.value=gr(c))}),Ye.querySelectorAll(".swatch-btn").forEach(l=>{l.addEventListener("click",()=>{j.profile.jerseyColor=l.dataset.color,Ye.querySelectorAll(".swatch-btn").forEach(c=>{c.setAttribute("aria-pressed",String(c===l))}),a()})}),document.getElementById("btn-create-room").addEventListener("click",()=>Ju({solo:!1})),document.getElementById("btn-solo").addEventListener("click",()=>Ju({solo:!0})),document.getElementById("join-form").addEventListener("submit",l=>{l.preventDefault();let c=document.getElementById("join-code-input");if(c.value=gr(c.value),!c.checkValidity()){c.reportValidity();return}Mf(c.value)}),document.getElementById("btn-open-tv-home").addEventListener("click",()=>{let l=gr(document.getElementById("join-code-input").value);ad(l)})}function Of(n){return n?n.isVabank||n.period===4?"VABANK":`${n.period||1}. T\u0158ETINA`:""}function ft(){let n=j.roomState;if(!n){document.body.classList.add("in-match");let i=j.connLabel?`${Vr(j.connState)} (${j.connLabel})`:Vr(j.connState);Ye.innerHTML=`
@@ -111,7 +125,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     <div class="lobby-wrap">
       <section class="room-banner">
         <div>
-          <div class="room-code-label">${t?"TV Kostka \u2022 K\xF3d":"K\xF3d kabiny"}</div>
+          <div class="room-code-label">${t?"TV Kostka: k\xF3d":"K\xF3d kabiny"}</div>
           <h1 id="view-heading" tabindex="-1" class="room-code-value tabular">${Ce(n.code)}</h1>
         </div>
         ${t?`<div class="tv-qr-card" id="tv-qr-slot" role="img" aria-label="QR k\xF3d">${j.tvQrSvg||"<span>QR\u2026</span>"}</div>`:`
@@ -125,21 +139,21 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
       <section class="panel panel-tight">
         <div class="row-between">
-          <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Soupiska (${n.players.length})</strong>
+          <strong class="section-heading-sm">Soupiska (${n.players.length})</strong>
           ${!t&&!e?'<span class="hint">\u010Cek\xE1me na start\u2026</span>':""}
         </div>
         ${n.players.length?`<ul class="roster-chips">${i}</ul>`:`<p class="hint" style="margin-block-start:0.4rem;">P\u0159idejte se k\xF3dem ${Ce(n.code)}</p>`}
       </section>
 
       <section class="panel panel-tight">
-        <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Re\u017Eim hry</strong>
+        <strong class="section-heading-sm">Re\u017Eim hry</strong>
         <div class="mode-grid">${s}</div>
 
         ${j.customPacks.length&&e?`
           <div class="field" style="margin-block-end:0.55rem;">
             <label for="lobby-custom-pack">Vlastn\xED bal\xED\u010Dek</label>
             <select id="lobby-custom-pack" class="select">
-              <option value="">\u2014 Klasick\xFD re\u017Eim \u2014</option>
+              <option value="">Klasick\xFD re\u017Eim</option>
               ${r}
             </select>
           </div>
@@ -154,13 +168,13 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
           <div class="toggle-pills">
             <button type="button" class="btn btn-sm ${n.withBots?"btn-green":"btn-ghost"}" id="btn-toggle-bots" aria-pressed="${n.withBots}" ${e?"":"disabled"}>
-              AI ${n.withBots?"ZAP":"VYP"}
+              AI ${n.withBots?"zap":"vyp"}
             </button>
             <button type="button" class="btn btn-sm ${n.autoAdvance?"btn-green":"btn-ghost"}" id="btn-toggle-auto" aria-pressed="${n.autoAdvance}" ${e?"":"disabled"}>
-              Auto ${n.autoAdvance?"ZAP":"VYP"}
+              Auto ${n.autoAdvance?"zap":"vyp"}
             </button>
             <button type="button" class="btn btn-sm ${n.drinkMode?"btn-gold":"btn-ghost"}" id="btn-toggle-drink" aria-pressed="${!!n.drinkMode}" aria-label="Voliteln\xFD pivn\xED re\u017Eim" ${e?"":"disabled"}>
-              \u{1F37A} ${n.drinkMode?"ZAP":"VYP"}
+              Pivn\xED ${n.drinkMode?"zap":"vyp"}
             </button>
           </div>
         </div>
@@ -198,8 +212,8 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   `}function Bf(n){let e=ht(),t=j.role==="tv",i=Math.max(e?.score||0,1e3),s=e?n.wageredIds.includes(e.id)||j.myLocalWagerSentRound===n.roundIndex:!1;if((j.draftWager===null||j.draftWager>i)&&(j.draftWager=Math.round(i*.5/50)*50),Ye.innerHTML=`
     ${ia(n)}
     <section class="panel wager-panel">
-      <p class="q-kicker" style="justify-content:center;">Fin\xE1lov\xFD n\xE1jezd \u2022 ${Ce(Io[n.question?.category]||"Hokej")}</p>
-      <h1 id="view-heading" tabindex="-1" style="font-size:clamp(2rem, 8vw, 3rem); text-transform:uppercase;">Vabank s\xE1zka!</h1>
+      <p class="q-meta q-meta-center">Fin\xE1lov\xFD n\xE1jezd: ${Ce(Io[n.question?.category]||"Hokej")}</p>
+      <h1 id="view-heading" tabindex="-1" class="wager-heading">Vabank s\xE1zka!</h1>
 
       ${t?`
         <p class="text-muted">Hr\xE1\u010Di s\xE1zej\xED na mobilech\u2026</p>
@@ -252,8 +266,8 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       </button>`}).join("")}</div>`,s&&!i&&(y+='<div class="locked-wait">\u2713 Odpov\u011B\u010F zam\u010Dena! \u010Cek\xE1me na ostatn\xED\u2026</div>')}let g=t&&!i&&!s&&!e.isVabank,m=g&&(e.type==="quiz"||e.type==="whois")&&t.powerups.fiftyfifty;if(Ye.innerHTML=`
     ${ia(n)}
     <section class="panel q-panel">
-      <div class="q-kicker">
-        <span>${Ce(a)} \u2022 ${Ce(e.isVabank?"VABANK":l)}${n.drinkMode&&e.isDrinkBonus?" \u2022 \u{1F37A} PIVN\xCD BULY":""}</span>
+      <div class="q-meta">
+        <span>${Ce(a)}: ${Ce(e.isVabank?"Vabank":l)}${n.drinkMode&&e.isDrinkBonus?" (pivn\xED buly)":""}</span>
         ${p?`<span>${Ce(p)}</span>`:""}
       </div>
       <h1 id="view-heading" tabindex="-1" class="q-prompt">${Ce(e.prompt)}</h1>
@@ -263,7 +277,8 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         <div class="powerup-group">
           ${g?`
             <button type="button" class="powerup-btn" id="btn-pp" data-active="${r}" ${t.powerups.powerplay&&!r?"":"disabled"}>
-              \u26A1 ${r?"2\xD7 AKTIVN\xCD":"2\xD7"}
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              ${r?"2\xD7 aktivn\xED":"2\xD7"}
             </button>
           `:""}
           ${g&&(e.type==="quiz"||e.type==="whois")?`
@@ -325,16 +340,16 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       ${s?"<span></span>":`<div class="emote-icons">${Xu.map(y=>`<button type="button" class="emote-btn" data-emote="${y.id}" aria-label="${Ce(y.label)}">${y.icon}</button>`).join("")}</div>`}
       ${i?`
         <button type="button" id="btn-next-round" class="btn btn-primary">
-          ${o?"V\xFDsledky \u2192":"Dal\u0161\xED buly \u2192"}
+          ${o?"V\xFDsledky":"Dal\u0161\xED buly"}
         </button>
       `:`<span class="hint">${n.autoAdvance?"Dal\u0161\xED za chv\xEDli\u2026":"\u010Cek\xE1me\u2026"}</span>`}
     </div>
   `,document.getElementById("btn-next-round")?.addEventListener("click",()=>{j.engine?.nextRound(j.playerToken)}),Ye.querySelectorAll("[data-emote]").forEach(y=>{y.addEventListener("click",()=>Cf(y.dataset.emote))})}function qf(n){let e=[n.players[1]||null,n.players[0]||null,n.players[2]||null],t=[2,1,3],i=na(),s=e.map((a,l)=>{if(!a)return"<div></div>";let c=t[l];return`
       <div class="podium-step" data-place="${c}">
         <span class="podium-place tabular">${c}.</span>
-        <div style="inline-size:46px; block-size:46px;">${Qs(a.jerseyNumber,a.jerseyColor)}</div>
-        <strong style="font-size:0.86rem; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${Ce(a.name)}</strong>
-        <span class="tabular text-gold" style="font-family:var(--font-display); font-size:1.18rem; font-weight:800;">${a.score}</span>
+        <div class="podium-jersey">${Qs(a.jerseyNumber,a.jerseyColor)}</div>
+        <strong class="podium-name">${Ce(a.name)}</strong>
+        <span class="tabular podium-score">${a.score}</span>
       </div>
     `}).join(""),r=(n.awards||[]).map(a=>`
     <div class="award-card">
@@ -348,39 +363,39 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         <span class="jersey-dot" style="background:${c.primary}; color:${c.accent};" aria-hidden="true">${a.jerseyNumber}</span>
         <div class="score-name-wrap">
           <div class="score-name">${Ce(a.name)}</div>
-          <div class="score-tag">${a.correctCount} tref \u2022 s\xE9rie ${a.bestStreak}\xD7</div>
+          <div class="score-tag">${a.correctCount} tref, s\xE9rie ${a.bestStreak}\xD7</div>
         </div>
         <span></span>
         <span class="score-total tabular">${a.score}</span>
       </li>
     `}).join("");Ye.innerHTML=`
     <section class="panel stack-sm">
-      <div style="text-align:center;">
-        <p class="q-kicker" style="justify-content:center;">Kone\u010Dn\xE1 sir\xE9na \u2022 ${Ce(n.modeLabel)}</p>
-        <h1 id="view-heading" tabindex="-1" style="font-size:clamp(1.9rem, 7vw, 2.8rem); text-transform:uppercase;">Konec z\xE1pasu!</h1>
+      <div class="text-center">
+        <p class="q-meta q-meta-center">Kone\u010Dn\xE1 sir\xE9na: ${Ce(n.modeLabel)}</p>
+        <h1 id="view-heading" tabindex="-1" class="podium-heading">Konec z\xE1pasu!</h1>
       </div>
 
-      ${n.drinkMode&&n.podiumDrinkCallout?`<div class="drink-callout" style="text-align:center;">${Ce(n.podiumDrinkCallout)}</div>`:""}
+      ${n.drinkMode&&n.podiumDrinkCallout?`<div class="drink-callout text-center">${Ce(n.podiumDrinkCallout)}</div>`:""}
 
       <div class="podium-wrap">${s}</div>
       ${r?`<div class="awards-grid">${r}</div>`:""}
       <ol class="scoreboard-list">${o}</ol>
 
-      <div class="row-wrap" style="justify-content:center; margin-block-start:0.4rem;">
+      <div class="row-wrap podium-actions">
         ${i?'<button type="button" id="btn-rematch" class="btn btn-primary">Odveta</button>':""}
         <button type="button" id="btn-podium-hof" class="btn btn-gold">S\xED\u0148 sl\xE1vy</button>
         <button type="button" id="btn-podium-home" class="btn btn-ghost">\xDAvod</button>
       </div>
     </section>
   `,document.getElementById("btn-rematch")?.addEventListener("click",()=>{j.engine?.returnToLobby(j.playerToken)}),document.getElementById("btn-podium-hof")?.addEventListener("click",Xs),document.getElementById("btn-podium-home")?.addEventListener("click",()=>Xt(!0))}async function Hf(n){let e=document.getElementById("qr-dialog"),t=br(n,"room");document.getElementById("qr-room-code").textContent=n,document.getElementById("qr-join-url").value=t;let i=document.getElementById("qr-svg-target");i.innerHTML="Generuji QR\u2026";try{i.innerHTML=await ea.default.toString(t,{type:"svg",margin:1,color:{dark:"#0b1119",light:"#ffffff"}})}catch{i.textContent=n}e.showModal()}async function Zs(n){let e=br(n,"room");try{await navigator.clipboard.writeText(e),He(`Odkaz pro kabinu ${n} zkop\xEDrov\xE1n!`)}catch{He(`K\xF3d z\xE1pasu: ${n}`)}}function Xs(){let n=document.getElementById("hof-dialog"),e=document.getElementById("hof-body"),t=ed();t.length?e.innerHTML=t.map(i=>`
-      <div class="panel panel-tight" style="background:var(--bg-panel);">
-        <div class="row-between" style="margin-block-end:0.45rem;">
-          <strong>${Ce(i.modeLabel)} \u2022 ${Ce(i.code)}</strong>
+      <div class="panel panel-tight hof-entry-panel">
+        <div class="row-between hof-entry-head">
+          <strong>${Ce(i.modeLabel)}: ${Ce(i.code)}</strong>
           <span class="hint">${Ce(i.date)}</span>
         </div>
         <ol class="scoreboard-list">
           ${i.standings.slice(0,5).map((s,r)=>`
-            <li class="row-between" style="font-size:0.9rem;">
+            <li class="row-between hof-entry-row">
               <span><strong>${r+1}.</strong> ${Ce(s.name)} <span class="hint">#${s.jerseyNumber}</span></span>
               <strong class="tabular text-gold">${s.score} b.</strong>
             </li>
@@ -391,7 +406,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       <div class="stack-md">
         <div class="row-between">
           <strong style="font-size:1.1rem;">${t.isNew?"Nov\xFD bal\xED\u010Dek":"\xDAprava bal\xED\u010Dku"}</strong>
-          <button type="button" class="btn btn-ghost" id="studio-back">\u2190 Zp\u011Bt na seznam</button>
+          <button type="button" class="btn btn-ghost" id="studio-back">Zp\u011Bt na seznam</button>
         </div>
         <div class="field">
           <label for="studio-title">N\xE1zev bal\xED\u010Dku</label>
