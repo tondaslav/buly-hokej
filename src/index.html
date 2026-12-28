@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>BULY! — Hokejový kvíz &amp; tipovačka</title>
+  <title>BULY! · Hokejový kvíz a tipovačka</title>
   <meta name="description" content="Multiplayerový hokejový kvíz, tipovačka na přesno, rozhodčí a hádání hvězd NHL i českého ledu.">
-  <meta name="theme-color" content="#0b1119">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d92638'/%3E%3Cellipse cx='16' cy='18' rx='9' ry='4.5' fill='none' stroke='%23ffffff' stroke-width='2.6'/%3E%3Cpath d='M7 18v3.5c0 2.4 4 4.5 9 4.5s9-2.1 9-4.5V18' fill='none' stroke='%23ffffff' stroke-width='2.6'/%3E%3Cpath d='M11 8l5 5 5-5' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0d0b09">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d42e12'/%3E%3Cellipse cx='16' cy='18' rx='9' ry='4.5' fill='none' stroke='%23f7f4ec' stroke-width='2.6'/%3E%3Cpath d='M7 18v3.5c0 2.4 4 4.5 9 4.5s9-2.1 9-4.5V18' fill='none' stroke='%23f7f4ec' stroke-width='2.6'/%3E%3Cpath d='M11 8l5 5 5-5' fill='none' stroke='%23f7f4ec' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -17,7 +17,7 @@
 
   <header class="arena-header">
     <div class="header-inner">
-      <button type="button" id="btn-home" class="brand-btn" aria-label="BULY! — zpět na úvod">
+      <button type="button" id="btn-home" class="brand-btn" aria-label="BULY!, zpět na úvod">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <ellipse cx="12" cy="14" rx="8" ry="4"></ellipse>
@@ -34,16 +34,19 @@
           <span id="conn-label">Živě</span>
         </span>
         <button type="button" class="btn btn-icon util-btn" id="btn-open-hof" aria-label="Síň slávy" title="Síň slávy">
-          <span aria-hidden="true">🏆</span><span class="tool-label">Síň slávy</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span class="tool-label">Síň slávy</span>
         </button>
         <button type="button" class="btn btn-icon util-btn" id="btn-open-packs" aria-label="Vlastní otázky" title="Vlastní otázky">
-          <span aria-hidden="true">✏️</span><span class="tool-label">Otázky</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span class="tool-label">Otázky</span>
         </button>
         <button type="button" class="btn btn-icon util-btn" id="btn-open-rules" aria-label="Pravidla" title="Pravidla">
-          <span aria-hidden="true">?</span><span class="tool-label">Pravidla</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span class="tool-label">Pravidla</span>
         </button>
         <button type="button" class="btn btn-icon" id="btn-toggle-sound" aria-pressed="false" aria-label="Zvuk" title="Zvuk">
-          <span aria-hidden="true">🔊</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
       </nav>
     </div>
@@ -52,7 +55,10 @@
   <main id="app-root" class="arena-main"></main>
 
   <footer class="arena-footer">
-    <p>BULY! • 0 Kč, bez registrace</p>
+    <div class="footer-inner">
+      <span>BULY!</span>
+      <span>Zdarma, bez registrace</span>
+    </div>
   </footer>
 
   <div id="emote-stage" class="emote-stage" aria-hidden="true"></div>
@@ -62,17 +68,17 @@
   <!-- Native Dialog: Rules -->
   <dialog id="rules-dialog" closedby="any" aria-labelledby="rules-title">
     <div class="dialog-head">
-      <h1 id="rules-title">Pravidla &amp; body</h1>
+      <h1 id="rules-title">Pravidla a body</h1>
       <button type="button" class="btn btn-ghost" data-close-dialog aria-label="Zavřít">Zavřít</button>
     </div>
     <div class="dialog-body">
-      <ul class="text-muted" style="margin:0; padding-inline-start:1.2rem; display:grid; gap:0.45rem; font-size:0.92rem;">
+      <ul class="rules-list">
         <li><strong>Rychlé buly / Rozhodčí:</strong> 600 b. + až 400 b. za rychlost.</li>
         <li><strong>Série tref:</strong> 2× = +150 b., 3×+ = +300 b.</li>
         <li><strong>Tipovačka na přesno:</strong> Přesně = 1 500 b., 1. = 1 000 b., 2. = 650 b., 3. = 400 b.</li>
         <li><strong>Kdo je to?:</strong> 1. nápověda = 1 200 b., 2. = 850 b., 3. = 500 b.</li>
-        <li><strong>Vabank:</strong> Finálová sázka až o vše — trefa přičítá, chyba odečítá.</li>
-        <li><strong>Power-upy (1×):</strong> ⚡ 2× zdvojnásobí body; 🥅 50/50 škrtne 2 možnosti.</li>
+        <li><strong>Vabank:</strong> Finálová sázka až o vše: trefa přičítá, chyba odečítá.</li>
+        <li><strong>Power-upy (1×):</strong> 2× zdvojnásobí body; 50/50 škrtne 2 možnosti.</li>
       </ul>
       <div class="seen-row">
         <span id="seen-counter" class="tabular">Odehráno: 0 otázek</span>
@@ -90,14 +96,14 @@
       <h1 id="qr-title">Pozvat borce</h1>
       <button type="button" class="btn btn-ghost" data-close-dialog aria-label="Zavřít">Zavřít</button>
     </div>
-    <div class="dialog-body" style="text-align:center;">
+    <div class="dialog-body dialog-center">
       <div id="qr-svg-target" class="qr-dialog-box" role="img" aria-label="QR kód pro připojení"></div>
       <div class="room-code-value tabular" id="qr-room-code">----</div>
-      <div class="field" style="text-align:start;">
+      <div class="field field-start">
         <label for="qr-join-url">Odkaz</label>
         <input id="qr-join-url" class="input" type="text" readonly>
       </div>
-      <div class="row-wrap" style="justify-content:center;">
+      <div class="row-wrap row-center">
         <button type="button" class="btn btn-primary" id="btn-qr-copy">Kopírovat</button>
         <button type="button" class="btn btn-secondary" id="btn-qr-share">Sdílet</button>
         <button type="button" class="btn btn-gold" id="btn-qr-tv">TV Kostka</button>

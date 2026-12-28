@@ -916,7 +916,7 @@ function sendPowerup(kind) {
 // Render: HOME (Mobile-First, Zero Clutter, Fits 390x740 Without Scrolling)
 // =========================================================================
 function renderHome() {
-  document.title = 'BULY! — Hokejový kvíz & tipovačka';
+  document.title = 'BULY! · Hokejový kvíz a tipovačka';
   document.body.classList.remove('in-match');
   connBadge.hidden = true;
   const p = appState.profile;
@@ -934,7 +934,11 @@ function renderHome() {
     <section class="home-shell">
       <div class="home-tagline">
         <h1 id="view-heading" tabindex="-1">Hokejová párty</h1>
-        <span class="home-stat tabular">${QUESTION_BANK.length.toLocaleString('cs-CZ')} otázek • 0 Kč</span>
+        <div class="home-stat home-meta-pair tabular">
+          <span>${QUESTION_BANK.length.toLocaleString('cs-CZ')} otázek</span>
+          <span class="home-meta-sep" aria-hidden="true"></span>
+          <span>Zdarma</span>
+        </div>
       </div>
 
       <div class="home-grid-desktop">
@@ -952,7 +956,7 @@ function renderHome() {
                 <span id="name-err" class="error-msg">Zadej přezdívku.</span>
               </div>
               <div class="field">
-                <label for="profile-number"># Dres</label>
+                <label for="profile-number">Číslo dresu</label>
                 <input id="profile-number" class="input tabular" type="number" min="1" max="99" step="1"
                   value="${p.jerseyNumber}" style="text-align:center;">
               </div>
@@ -963,7 +967,7 @@ function renderHome() {
 
         <div class="stack-sm">
           <form id="join-form" class="panel panel-tight" novalidate>
-            ${hasPrefill ? `<div class="invite-pill">Pozvánka do kabiny <strong>${escapeHtml(appState.joinCodePrefill)}</strong> — zadej jméno a vstup</div>` : ''}
+            ${hasPrefill ? `<div class="invite-pill">Pozvánka do kabiny <strong>${escapeHtml(appState.joinCodePrefill)}</strong>: zadej jméno a vstup</div>` : ''}
             <div class="field" style="margin-block-end:0.35rem;">
               <label for="join-code-input">Připojit se kódem kabiny</label>
             </div>
@@ -986,7 +990,17 @@ function renderHome() {
       </div>
 
       <div class="home-secondary-row">
-        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-sm">📺 Režim Kostka (TV)</button>
+        <div class="home-modes-strip">
+          <span>Rychlé buly</span>
+          <span>Tipovačka na přesno</span>
+          <span>Rozhodčí</span>
+          <span>Kdo je to?</span>
+          <span>Vabank</span>
+        </div>
+        <button type="button" id="btn-open-tv-home" class="btn btn-ghost btn-sm">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15"/><polyline points="17 2 12 7 7 2"/></svg>
+          Režim Kostka (TV)
+        </button>
       </div>
     </section>
   `;
@@ -1157,7 +1171,7 @@ function renderLobby(rs) {
     <div class="lobby-wrap">
       <section class="room-banner">
         <div>
-          <div class="room-code-label">${isTv ? 'TV Kostka • Kód' : 'Kód kabiny'}</div>
+          <div class="room-code-label">${isTv ? 'TV Kostka: kód' : 'Kód kabiny'}</div>
           <h1 id="view-heading" tabindex="-1" class="room-code-value tabular">${escapeHtml(rs.code)}</h1>
         </div>
         ${isTv ? `<div class="tv-qr-card" id="tv-qr-slot" role="img" aria-label="QR kód">${appState.tvQrSvg || '<span>QR…</span>'}</div>` : `
@@ -1171,21 +1185,21 @@ function renderLobby(rs) {
 
       <section class="panel panel-tight">
         <div class="row-between">
-          <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Soupiska (${rs.players.length})</strong>
+          <strong class="section-heading-sm">Soupiska (${rs.players.length})</strong>
           ${!isTv && !host ? `<span class="hint">Čekáme na start…</span>` : ''}
         </div>
         ${rs.players.length ? `<ul class="roster-chips">${rosterHtml}</ul>` : `<p class="hint" style="margin-block-start:0.4rem;">Přidejte se kódem ${escapeHtml(rs.code)}</p>`}
       </section>
 
       <section class="panel panel-tight">
-        <strong style="font-size:0.86rem; text-transform:uppercase; color:var(--ink-muted);">Režim hry</strong>
+        <strong class="section-heading-sm">Režim hry</strong>
         <div class="mode-grid">${modeButtons}</div>
 
         ${appState.customPacks.length && host ? `
           <div class="field" style="margin-block-end:0.55rem;">
             <label for="lobby-custom-pack">Vlastní balíček</label>
             <select id="lobby-custom-pack" class="select">
-              <option value="">— Klasický režim —</option>
+              <option value="">Klasický režim</option>
               ${customPackOpts}
             </select>
           </div>
@@ -1200,13 +1214,13 @@ function renderLobby(rs) {
 
           <div class="toggle-pills">
             <button type="button" class="btn btn-sm ${rs.withBots ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-bots" aria-pressed="${rs.withBots}" ${host ? '' : 'disabled'}>
-              AI ${rs.withBots ? 'ZAP' : 'VYP'}
+              AI ${rs.withBots ? 'zap' : 'vyp'}
             </button>
             <button type="button" class="btn btn-sm ${rs.autoAdvance ? 'btn-green' : 'btn-ghost'}" id="btn-toggle-auto" aria-pressed="${rs.autoAdvance}" ${host ? '' : 'disabled'}>
-              Auto ${rs.autoAdvance ? 'ZAP' : 'VYP'}
+              Auto ${rs.autoAdvance ? 'zap' : 'vyp'}
             </button>
             <button type="button" class="btn btn-sm ${rs.drinkMode ? 'btn-gold' : 'btn-ghost'}" id="btn-toggle-drink" aria-pressed="${Boolean(rs.drinkMode)}" aria-label="Volitelný pivní režim" ${host ? '' : 'disabled'}>
-              🍺 ${rs.drinkMode ? 'ZAP' : 'VYP'}
+              Pivní ${rs.drinkMode ? 'zap' : 'vyp'}
             </button>
           </div>
         </div>
@@ -1320,8 +1334,8 @@ function renderWager(rs) {
   rootEl.innerHTML = `
     ${renderHudHtml(rs)}
     <section class="panel wager-panel">
-      <p class="q-kicker" style="justify-content:center;">Finálový nájezd • ${escapeHtml(CATEGORY_LABELS[rs.question?.category] || 'Hokej')}</p>
-      <h1 id="view-heading" tabindex="-1" style="font-size:clamp(2rem, 8vw, 3rem); text-transform:uppercase;">Vabank sázka!</h1>
+      <p class="q-meta q-meta-center">Finálový nájezd: ${escapeHtml(CATEGORY_LABELS[rs.question?.category] || 'Hokej')}</p>
+      <h1 id="view-heading" tabindex="-1" class="wager-heading">Vabank sázka!</h1>
 
       ${isTv ? `
         <p class="text-muted">Hráči sázejí na mobilech…</p>
@@ -1467,8 +1481,8 @@ function renderQuestion(rs) {
   rootEl.innerHTML = `
     ${renderHudHtml(rs)}
     <section class="panel q-panel">
-      <div class="q-kicker">
-        <span>${escapeHtml(catLabel)} • ${escapeHtml(q.isVabank ? 'VABANK' : typeLabel)}${rs.drinkMode && q.isDrinkBonus ? ' • 🍺 PIVNÍ BULY' : ''}</span>
+      <div class="q-meta">
+        <span>${escapeHtml(catLabel)}: ${escapeHtml(q.isVabank ? 'Vabank' : typeLabel)}${rs.drinkMode && q.isDrinkBonus ? ' (pivní buly)' : ''}</span>
         ${clueMeta ? `<span>${escapeHtml(clueMeta)}</span>` : ''}
       </div>
       <h1 id="view-heading" tabindex="-1" class="q-prompt">${escapeHtml(q.prompt)}</h1>
@@ -1478,7 +1492,8 @@ function renderQuestion(rs) {
         <div class="powerup-group">
           ${canPowerups ? `
             <button type="button" class="powerup-btn" id="btn-pp" data-active="${ppActive}" ${me.powerups.powerplay && !ppActive ? '' : 'disabled'}>
-              ⚡ ${ppActive ? '2× AKTIVNÍ' : '2×'}
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              ${ppActive ? '2× aktivní' : '2×'}
             </button>
           ` : ''}
           ${canPowerups && (q.type === 'quiz' || q.type === 'whois') ? `
@@ -1618,7 +1633,7 @@ function renderReveal(rs) {
       ${!isTv ? `<div class="emote-icons">${EMOTES.map((e) => `<button type="button" class="emote-btn" data-emote="${e.id}" aria-label="${escapeHtml(e.label)}">${e.icon}</button>`).join('')}</div>` : '<span></span>'}
       ${host ? `
         <button type="button" id="btn-next-round" class="btn btn-primary">
-          ${isLast ? 'Výsledky →' : 'Další buly →'}
+          ${isLast ? 'Výsledky' : 'Další buly'}
         </button>
       ` : `<span class="hint">${rs.autoAdvance ? 'Další za chvíli…' : 'Čekáme…'}</span>`}
     </div>
@@ -1644,9 +1659,9 @@ function renderPodium(rs) {
     return `
       <div class="podium-step" data-place="${place}">
         <span class="podium-place tabular">${place}.</span>
-        <div style="inline-size:46px; block-size:46px;">${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
-        <strong style="font-size:0.86rem; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(pl.name)}</strong>
-        <span class="tabular text-gold" style="font-family:var(--font-display); font-size:1.18rem; font-weight:800;">${pl.score}</span>
+        <div class="podium-jersey">${jerseySvg(pl.jerseyNumber, pl.jerseyColor)}</div>
+        <strong class="podium-name">${escapeHtml(pl.name)}</strong>
+        <span class="tabular podium-score">${pl.score}</span>
       </div>
     `;
   }).join('');
@@ -1667,7 +1682,7 @@ function renderPodium(rs) {
         <span class="jersey-dot" style="background:${c.primary}; color:${c.accent};" aria-hidden="true">${pl.jerseyNumber}</span>
         <div class="score-name-wrap">
           <div class="score-name">${escapeHtml(pl.name)}</div>
-          <div class="score-tag">${pl.correctCount} tref • série ${pl.bestStreak}×</div>
+          <div class="score-tag">${pl.correctCount} tref, série ${pl.bestStreak}×</div>
         </div>
         <span></span>
         <span class="score-total tabular">${pl.score}</span>
@@ -1677,18 +1692,18 @@ function renderPodium(rs) {
 
   rootEl.innerHTML = `
     <section class="panel stack-sm">
-      <div style="text-align:center;">
-        <p class="q-kicker" style="justify-content:center;">Konečná siréna • ${escapeHtml(rs.modeLabel)}</p>
-        <h1 id="view-heading" tabindex="-1" style="font-size:clamp(1.9rem, 7vw, 2.8rem); text-transform:uppercase;">Konec zápasu!</h1>
+      <div class="text-center">
+        <p class="q-meta q-meta-center">Konečná siréna: ${escapeHtml(rs.modeLabel)}</p>
+        <h1 id="view-heading" tabindex="-1" class="podium-heading">Konec zápasu!</h1>
       </div>
 
-      ${rs.drinkMode && rs.podiumDrinkCallout ? `<div class="drink-callout" style="text-align:center;">${escapeHtml(rs.podiumDrinkCallout)}</div>` : ''}
+      ${rs.drinkMode && rs.podiumDrinkCallout ? `<div class="drink-callout text-center">${escapeHtml(rs.podiumDrinkCallout)}</div>` : ''}
 
       <div class="podium-wrap">${podiumHtml}</div>
       ${awardsHtml ? `<div class="awards-grid">${awardsHtml}</div>` : ''}
       <ol class="scoreboard-list">${allRows}</ol>
 
-      <div class="row-wrap" style="justify-content:center; margin-block-start:0.4rem;">
+      <div class="row-wrap podium-actions">
         ${host ? `<button type="button" id="btn-rematch" class="btn btn-primary">Odveta</button>` : ''}
         <button type="button" id="btn-podium-hof" class="btn btn-gold">Síň slávy</button>
         <button type="button" id="btn-podium-home" class="btn btn-ghost">Úvod</button>
@@ -1743,14 +1758,14 @@ function openHofDialog() {
     body.innerHTML = `<p class="text-muted">Zatím tu není žádný odehraný zápas. Odehraj třeba rychlý sólo trénink a tabulka se objeví tady.</p>`;
   } else {
     body.innerHTML = hof.map((entry) => `
-      <div class="panel panel-tight" style="background:var(--bg-panel);">
-        <div class="row-between" style="margin-block-end:0.45rem;">
-          <strong>${escapeHtml(entry.modeLabel)} • ${escapeHtml(entry.code)}</strong>
+      <div class="panel panel-tight hof-entry-panel">
+        <div class="row-between hof-entry-head">
+          <strong>${escapeHtml(entry.modeLabel)}: ${escapeHtml(entry.code)}</strong>
           <span class="hint">${escapeHtml(entry.date)}</span>
         </div>
         <ol class="scoreboard-list">
           ${entry.standings.slice(0, 5).map((s, idx) => `
-            <li class="row-between" style="font-size:0.9rem;">
+            <li class="row-between hof-entry-row">
               <span><strong>${idx + 1}.</strong> ${escapeHtml(s.name)} <span class="hint">#${s.jerseyNumber}</span></span>
               <strong class="tabular text-gold">${s.score} b.</strong>
             </li>
@@ -1776,7 +1791,7 @@ function renderPacksStudio() {
       <div class="stack-md">
         <div class="row-between">
           <strong style="font-size:1.1rem;">${draft.isNew ? 'Nový balíček' : 'Úprava balíčku'}</strong>
-          <button type="button" class="btn btn-ghost" id="studio-back">← Zpět na seznam</button>
+          <button type="button" class="btn btn-ghost" id="studio-back">Zpět na seznam</button>
         </div>
         <div class="field">
           <label for="studio-title">Název balíčku</label>
